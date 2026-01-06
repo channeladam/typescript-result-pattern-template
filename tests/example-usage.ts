@@ -62,6 +62,17 @@ class MyService {
       LOG.error(logProperties, formattedError);      
     });
 
+    // (b) Named-parameter matching style
+    someResult.match({
+      ok: (ok) => {
+        LOG.success(logProperties, ok.stuff);
+      },
+      error: (error) => {
+        const formattedError = error.formatErrorResult();
+        LOG.error(logProperties, formattedError);
+      },
+    });
+
     const okValue1 = someResult.valueOrThrow((errorDetails) => new Error(errorDetails.formatErrorResult()));
     LOG.success(logProperties, okValue1.stuff);
 

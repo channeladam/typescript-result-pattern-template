@@ -85,6 +85,17 @@ describe('OkResult', () => {
     assert.equal(output, 2);
   });
 
+  test('match calls ok handler and returns its result', () => {
+    const res = ResultFactory.ok({ a: 1 });
+
+    const output = res.match({
+      ok: (value) => value.a + 1,
+      error: () => -1,
+    });
+
+    assert.equal(output, 2);
+  });
+
   test('valueOrThrow returns unwrapped value', () => {
     const res = ResultFactory.ok(41);
     const v = res.valueOrThrow(() => new Error('unreachable')) + 1;

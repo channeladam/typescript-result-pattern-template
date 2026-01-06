@@ -161,6 +161,13 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     return onError(this.errorDetails);
   }
 
+  match<TNextOkValue, TErrorReturn>(handlers: {
+    ok: (value: never) => TNextOkValue;
+    error: (error: TErrorDetails) => TErrorReturn;
+  }): TNextOkValue | TErrorReturn {
+    return handlers.error(this.errorDetails);
+  }
+
   /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param logProperties The log properties to use for logging if the onOk callback throws an error. 

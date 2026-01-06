@@ -178,6 +178,13 @@ export class OkResult<TOkValue> extends AbstractResult
     return onOk(this.value);
   }
 
+  match<TNextOkValue, TErrorReturn>(handlers: {
+    ok: (value: TOkValue) => TNextOkValue;
+    error: (error: never) => TErrorReturn;
+  }): TNextOkValue | TErrorReturn {
+    return handlers.ok(this.value);
+  }
+
   /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param logProperties The log properties to use for logging if the onOk callback throws an error. 

@@ -50,6 +50,22 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'error-path');
   });
 
+  test('match routes to error handler for error results and provides correct instance', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const out = err.match({
+      ok: () => 'success-path',
+      error: (e) => {
+        assert.ok(e instanceof TechnicalErrorResultDetails);
+        return 'error-path';
+      },
+    });
+
+    assert.equal(out, 'error-path');
+  });
+
   test('ErrorResult valueOrNull / valueOrUndefined / valueOrDefault / valueOrElse behave as error result', () => {
     const err = new ErrorResult<UserErrorResultDetails>(
       new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })

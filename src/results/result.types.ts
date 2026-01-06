@@ -251,6 +251,11 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
     onError: (error: TErrorDetails) => TErrorReturn,
   ): TNextOkValue | TErrorReturn;
 
+  match<TNextOkValue, TErrorReturn>(handlers: {
+    ok: (value: TOkValue) => TNextOkValue;
+    error: (error: TErrorDetails) => TErrorReturn;
+  }): TNextOkValue | TErrorReturn;
+
   /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param logProperties The log properties to use for logging if the onOk callback throws an error. 

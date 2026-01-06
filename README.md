@@ -247,6 +247,19 @@ function handle(result: Result<number>) {
 }
 ```
 
+### `match({ ok, error })`
+
+```ts
+import { Result } from "./src/results/result.types";
+
+function handle(result: Result<number>) {
+  return result.match({
+    ok: (value) => `ok: ${value}`,
+    error: (error) => `error: ${String(error.errorMessage ?? error)}`,
+  });
+}
+```
+
 ### `foldCatchDefault(logProperties, onOk, onError)`
 
 Use this when you want *exceptions thrown inside `onOk`* to be caught and converted into a `TechnicalErrorResult`.
