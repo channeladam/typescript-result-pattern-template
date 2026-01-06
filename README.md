@@ -44,6 +44,21 @@ Most error-factory methods expect `options` shaped like `StandardLogProperties` 
 import { Result } from "./src/results/result.types";
 import type { StandardLogProperties } from "./src/logging/logging.types";
 
+enum MyErrorCode {
+  Invalid = 'Invalid',
+  ParseFailed = 'ParseFailed',
+  LoadFailed = 'LoadFailed',
+  ApiError = 'ApiError',
+}
+
+const MyErrorCodes = {
+  Invalid: 'Invalid',
+  ParseFailed: 'ParseFailed',
+  LoadFailed: 'LoadFailed',
+  ApiError: 'ApiError',
+  UserRateLimited: 1001,
+} as const;
+
 const logProperties: StandardLogProperties = {
   context: ["MyDomain", "MyApp", "MyService", "myMethod"],
   correlationId: "corr-123",
@@ -51,16 +66,16 @@ const logProperties: StandardLogProperties = {
 };
 
 // Assertion / guard failures
-const assertionFailed = Result.assertionFailedError(logProperties, "MyErrorCode", "someId is undefined");
+const assertionFailed = Result.assertionFailedError(logProperties, MyErrorCode.Invalid, "someId is undefined");
 
 // Technical errors (unexpected failures)
-const technical = Result.technicalError(logProperties, "MyErrorCode", new Error("boom"));
+const technical = Result.technicalError(logProperties, MyErrorCodes.ParseFailed, new Error("boom"));
 
 // User-facing errors (typically non-exceptional)
-const user = Result.userError(logProperties, "MyErrorCode", "Please check your input");
+const user = Result.userError(logProperties, MyErrorCodes.UserRateLimited, "Please check your input");
 
 // Short-circuit errors (used to intentionally abort a flow)
-const shortCircuit = Result.shortCircuitedError(logProperties, "MyErrorCode", "Aborted");
+const shortCircuit = Result.shortCircuitedError(logProperties, MyErrorCodes.Invalid, "Aborted");
 ```
 
 ### API errors
@@ -84,7 +99,7 @@ const apiErrorResponse = {
 };
 
 const apiErrorNoLog = Result.apiErrorNoLog(logProperties, apiErrorResponse);
-const apiErrorWithLogging = Result.apiError({ ...logProperties, log: true, errorCode: "ApiError" }, apiErrorResponse);
+const apiErrorWithLogging = Result.apiError({ ...logProperties, log: true, errorCode: MyErrorCode.ApiError }, apiErrorResponse);
 ```
 
 ### Try/catch helpers
@@ -111,12 +126,12 @@ const r2 = await Result.tryCatchDefaultAsync(logProperties, async () => {
 // Custom behavior: provide an error result factory (logging should be done in your error result factory)
 const r3 = Result.tryCatch(
   () => JSON.parse("{\"x\":1}"),
-  (err) => Result.technicalError(logProperties, "ParseFailed", err),
+  (err) => Result.technicalError(logProperties, MyErrorCodes.ParseFailed, err),
 );
 
 const r4 = await Result.tryCatchAsync(
   async () => Promise.resolve({ id: "123" }),
-  (err) => Result.technicalError(logProperties, "LoadFailed", err),
+  (err) => Result.technicalError(logProperties, MyErrorCode.LoadFailed, err),
 );
 ```
 
@@ -146,13 +161,13 @@ const r2 = await safeFetchUser("123");
 
 const parseJsonWithCustomError = Result.wrap(
   (input: string) => JSON.parse(input) as unknown,
-  (err) => Result.technicalError(logProperties, "ParseFailed", err),
+  (err) => Result.technicalError(logProperties, MyErrorCodes.ParseFailed, err),
 );
 const r3 = parseJsonWithCustomError("{\"x\":1}");
 
 const fetchUserWithCustomError = Result.wrapAsync(
   async (id: string) => Promise.resolve({ id }),
-  (err) => Result.technicalError(logProperties, "LoadFailed", err),
+  (err) => Result.technicalError(logProperties, MyErrorCodes.LoadFailed, err),
 );
 const r4 = await fetchUserWithCustomError("123");
 ```
@@ -207,15 +222,15 @@ const logProperties: StandardLogProperties = {
 };
 
 const success = ok({ id: "123" });
-const failure = technicalError(logProperties, "MyErrorCode", "Something failed");
+const failure = technicalError(logProperties, MyErrorCodes.ParseFailed, "Something failed");
 
 const fromTryCatch = tryCatch(
   () => 10 / 2,
-  (err) => technicalError(logProperties, "MyErrorCode", err),
+  (err) => technicalError(logProperties, MyErrorCodes.ParseFailed, err),
 );
 const fromTryCatchAsync = await tryCatchAsync(
   async () => 10 / 2,
-  (err) => technicalError(logProperties, "MyErrorCode", err),
+  (err) => technicalError(logProperties, MyErrorCode.LoadFailed, err),
 );
 const fromUnknown = fromErrorObject(logProperties, new Error("boom"));
 
@@ -227,7 +242,7 @@ const apiErrorNoLogging = apiErrorNoLog(logProperties, {
   instance: "trace-123",
 });
 
-const apiErrorWithLogging = apiError({ ...logProperties, log: true, errorCode: "ApiError" }, apiErrorNoLogging.errorDetails.errorResponse);
+const apiErrorWithLogging = apiError({ ...logProperties, log: true, errorCode: MyErrorCodes.ApiError }, apiErrorNoLogging.errorDetails.errorResponse);
 ```
 
 ## Operations on a Result
@@ -299,7 +314,7 @@ function handleWithCustomCatch(result: Result<number>) {
   };
   return result.foldCatch(
     (value) => value + 1,
-    (err) => Result.userError({ ...logProperties, log: false }, "Invalid", String(err)),
+    (err) => Result.userError({ ...logProperties, log: false }, MyErrorCode.Invalid, String(err)),
     () => 0,
   );
 }
@@ -511,7 +526,7 @@ function parseNumberWithCustomError(input: string) {
   };
   return Result.ok(input).mapCatch(
     (s) => Number.parseInt(s, 10),
-    (err) => Result.userError({ ...logProperties, log: false }, "Invalid", String(err)),
+    (err) => Result.userError({ ...logProperties, log: false }, MyErrorCodes.Invalid, String(err)),
   );
 }
 ```
@@ -590,7 +605,7 @@ function computeWithCustomCatch(input: string): Result<number> {
     .mapNoCatch((s) => Number.parseInt(s, 10))
     .andThenCatch(
       validatePositive,
-      (err) => Result.userError({ ...logProperties, log: false }, "Invalid", String(err)),
+      (err) => Result.userError({ ...logProperties, log: false }, MyErrorCode.Invalid, String(err)),
     )
     .mapNoCatch((n) => n * 2);
 }
@@ -656,7 +671,7 @@ async function loadUser(id: string): AsyncResult<{ id: string }> {
   };
 
   if (!id) {
-    return Result.assertionFailedError(logProperties, "Invalid", "id is required");
+    return Result.assertionFailedError(logProperties, MyErrorCode.Invalid, "id is required");
   }
 
   return Result.tryCatchDefaultAsync(logProperties, async () => {

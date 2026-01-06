@@ -39,6 +39,21 @@ const context = ['Domain', 'App', 'Service', 'op'];
 const correlationId = 'corr-1';
 const errorInstanceId = 'err-1';
 
+enum TestErrorCode {
+  Api = 'AP',
+  AssertionFailed = 'AF',
+  Technical = 'TE',
+  User = 'UE',
+  ShortCircuit = 'SC',
+}
+
+const TestErrorCodes = {
+  AssertionFailed: 'AF',
+  Technical: 'TE',
+  UserNumeric: 1001,
+  ShortCircuit: 'SC',
+} as const;
+
 const assertNoConsoleCalls = () => {
   assert.equal(logSpy.mock.calls.length, 0);
   assert.equal(debugSpy.mock.calls.length, 0);
@@ -70,7 +85,7 @@ describe('ResultFactory - creation helpers', () => {
 
   test('apiError with log:false does not log and returns ApiErrorResult', () => {
     const errorInstanceId = '/x';
-    const r = ResultFactory.apiError({ context, correlationId, errorCode: 'AP', log: false }, { title: 'Bad', detail: 'oops', instance: errorInstanceId });
+    const r = ResultFactory.apiError({ context, correlationId, errorCode: TestErrorCode.Api, log: false }, { title: 'Bad', detail: 'oops', instance: errorInstanceId });
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof ApiErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);
@@ -79,7 +94,7 @@ describe('ResultFactory - creation helpers', () => {
   });
 
   test('assertionFailedError logs and returns AssertionFailedErrorResult', () => {
-    const r = ResultFactory.assertionFailedError({ context, correlationId, errorInstanceId }, 'AF', 'failed');
+    const r = ResultFactory.assertionFailedError({ context, correlationId, errorInstanceId }, TestErrorCode.AssertionFailed, 'failed');
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof AssertionFailedErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);
@@ -88,7 +103,7 @@ describe('ResultFactory - creation helpers', () => {
   });
 
   test('assertionFailedError with log:false does not log and returns AssertionFailedErrorResult', () => {
-    const r = ResultFactory.assertionFailedError({ context, correlationId, errorInstanceId, log: false }, 'AF', 'failed');
+    const r = ResultFactory.assertionFailedError({ context, correlationId, errorInstanceId, log: false }, TestErrorCodes.AssertionFailed, 'failed');
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof AssertionFailedErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);
@@ -97,7 +112,7 @@ describe('ResultFactory - creation helpers', () => {
   });
 
   test('technicalError logs and returns TechnicalErrorResult', () => {
-    const r = ResultFactory.technicalError({ context, correlationId, errorInstanceId }, 'TE', 'boom');
+    const r = ResultFactory.technicalError({ context, correlationId, errorInstanceId }, TestErrorCodes.Technical, 'boom');
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof TechnicalErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);
@@ -106,7 +121,7 @@ describe('ResultFactory - creation helpers', () => {
   });
 
   test('technicalError with log:false does not log and returns TechnicalErrorResult', () => {
-    const r = ResultFactory.technicalError({ context, correlationId, errorInstanceId, log: false }, 'TE', 'boom');
+    const r = ResultFactory.technicalError({ context, correlationId, errorInstanceId, log: false }, TestErrorCode.Technical, 'boom');
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof TechnicalErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);
@@ -115,16 +130,17 @@ describe('ResultFactory - creation helpers', () => {
   });
 
   test('userError logs debug and returns UserErrorResult', () => {
-    const r = ResultFactory.userError({ context, correlationId, errorInstanceId }, 'UE', 'nope');
+    const r = ResultFactory.userError({ context, correlationId, errorInstanceId }, TestErrorCodes.UserNumeric, 'nope');
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof UserErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);
     assert.equal(r.errorDetails.errorInstanceId, errorInstanceId);
+    assert.equal(r.errorDetails.errorCode, TestErrorCodes.UserNumeric);
     assert.ok(debugSpy.mock.calls.length > 0);
   });
 
   test('userError with log:false does not log and returns UserErrorResult', () => {
-    const r = ResultFactory.userError({ context, correlationId, errorInstanceId, log: false }, 'UE', 'nope');
+    const r = ResultFactory.userError({ context, correlationId, errorInstanceId, log: false }, TestErrorCode.User, 'nope');
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof UserErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);
@@ -133,7 +149,7 @@ describe('ResultFactory - creation helpers', () => {
   });
 
   test('shortCircuitedError logs debug and returns ShortCircuitedErrorResult', () => {
-    const r = ResultFactory.shortCircuitedError({ context, correlationId, errorInstanceId }, 'SC', 'skip');
+    const r = ResultFactory.shortCircuitedError({ context, correlationId, errorInstanceId }, TestErrorCodes.ShortCircuit, 'skip');
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof ShortCircuitedErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);
@@ -142,7 +158,7 @@ describe('ResultFactory - creation helpers', () => {
   });
 
   test('shortCircuitedError with log:false does not log and returns ShortCircuitedErrorResult', () => {
-    const r = ResultFactory.shortCircuitedError({ context, correlationId, errorInstanceId, log: false }, 'SC', 'skip');
+    const r = ResultFactory.shortCircuitedError({ context, correlationId, errorInstanceId, log: false }, TestErrorCode.ShortCircuit, 'skip');
     assert.ok(r instanceof ErrorResult);
     assert.ok(r.errorDetails instanceof ShortCircuitedErrorResultDetails);
     assert.equal(r.errorDetails.correlationId, correlationId);

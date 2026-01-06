@@ -87,6 +87,8 @@ export type AsyncResult<TOkValue, TErrorDetails extends AbstractErrorResultDetai
  */
 export type ApiResult<TOkValue> = Result<TOkValue, ApiErrorResultDetails>;
 
+export type ErrorCode = string | number;
+
 /**
  * Options for creating an `error result details`.
  */
@@ -94,7 +96,7 @@ export type ErrorResultDetailsConstructorOptions = StandardLogPropertiesCore & {
   /**
    * A code that represents the error.
    */
-  errorCode?: string | undefined;
+  errorCode?: ErrorCode | undefined;
 
   /** 
    * Human-readable description of the error.

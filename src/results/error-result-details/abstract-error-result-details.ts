@@ -1,6 +1,6 @@
 // Types
 import type { ErrorResultDetailsDiscriminantTag } from '../error-result-details.types';
-import type { ErrorResultDetailsConstructorOptions } from '../result.types';
+import type { ErrorCode, ErrorResultDetailsConstructorOptions } from '../result.types';
 import type { StandardCallerContext } from '../../logging/logging.types';
 
 // Utilities
@@ -16,7 +16,7 @@ const defaultErrorMessage = 'Sorry, something went wrong.';
 export abstract class AbstractErrorResultDetails {
   private _context: StandardCallerContext | undefined;
   private _errorMessage: string | undefined;  
-  private _errorCode: string | undefined;
+  private _errorCode: ErrorCode | undefined;
   private _errorInstanceId: string | undefined;
   private _correlationId: string | undefined;
 
@@ -53,7 +53,7 @@ export abstract class AbstractErrorResultDetails {
   /**
    * A code that represents the error.
    */
-  get errorCode(): string | undefined {
+  get errorCode(): ErrorCode | undefined {
     return this._errorCode;
   }
 

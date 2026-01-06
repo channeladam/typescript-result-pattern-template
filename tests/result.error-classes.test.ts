@@ -24,6 +24,13 @@ describe('Error Result Classes', () => {
     assert.equal(s, `${formattedContext} - TE - boom`);
   });
 
+  test('formatErrorResult supports numeric errorCode', () => {
+    const err = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 1001, errorMessage: 'boom' });
+    const s = err.formatErrorResult();
+    const formattedContext = LoggingUtils.formatStandardCallerContext(context);
+    assert.equal(s, `${formattedContext} - 1001 - boom`);
+  });
+
   test('AssertionFailedErrorResultDetails basic shape', () => {
     const err = new AssertionFailedErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'AF', errorMessage: 'failed' });
     assert.equal(err.discriminantTag, 'AssertionFailedError');
@@ -82,7 +89,7 @@ describe('Error Result Classes', () => {
     const generated2 = err.errorInstanceId;
 
     assert.ok(typeof generated1 === 'string');
-    assert.ok(generated1.length > 0);
+    assert.ok(generated1 && generated1.length > 0);
     assert.equal(generated1, generated2);
     assert.match(generated1, /^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
   });

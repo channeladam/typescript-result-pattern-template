@@ -1,5 +1,5 @@
 import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
-import type { ApiErrorResultFactoryOptions, ApiErrorResultFactoryOptionsWithoutLogging, AsyncResult, DefaultErrorResultFactoryOptions, ErrorResultDetailsConstructorOptions, ErrorResultFactory } from './result.types';
+import type { ApiErrorResultFactoryOptions, ApiErrorResultFactoryOptionsWithoutLogging, AsyncResult, DefaultErrorResultFactoryOptions, ErrorCode, ErrorResultDetailsConstructorOptions, ErrorResultFactory } from './result.types';
 import type { AnyAsyncFunction, AnyFunction, NotError } from '../objects/object.types';
 import type { Result } from './result.types';
 import type { StandardApiErrorResponse } from '../apis/api.types';
@@ -68,7 +68,7 @@ export abstract class ResultFactory {
    */
   static assertionFailedError(
     options: DefaultErrorResultFactoryOptions,
-    errorCode: string | undefined,
+    errorCode: ErrorCode | undefined,
     assertionFailedErrorMessage: string | Error | NotError<Record<string, unknown>> | unknown | undefined,
     ...optionalParams: NotError<unknown>[]
   ): ErrorResult<AssertionFailedErrorResultDetails> {
@@ -92,7 +92,7 @@ export abstract class ResultFactory {
    */
   static technicalError(
     options: DefaultErrorResultFactoryOptions,
-    errorCode: string | undefined,
+    errorCode: ErrorCode | undefined,
     technicalErrorMessage: string | Error | NotError<Record<string, unknown>> | unknown | undefined,
     ...optionalParams: NotError<unknown>[]
   ): ErrorResult<TechnicalErrorResultDetails> {
@@ -116,7 +116,7 @@ export abstract class ResultFactory {
    */
   static userError(
     options: DefaultErrorResultFactoryOptions,
-    errorCode: string | undefined,
+    errorCode: ErrorCode | undefined,
     userErrorMessage: string
   ): ErrorResult<UserErrorResultDetails> {
     if (options.log !== false) {
@@ -138,7 +138,7 @@ export abstract class ResultFactory {
    */
   static shortCircuitedError(
     options: DefaultErrorResultFactoryOptions,
-    errorCode: string | undefined,
+    errorCode: ErrorCode | undefined,
     shortCircuitedErrorMessage: string
   ): ErrorResult<ShortCircuitedErrorResultDetails> {
     if (options.log !== false) {
@@ -334,7 +334,7 @@ export abstract class ResultFactory {
    */
   private static _createErrorResultConstructorOptions(
     options: DefaultErrorResultFactoryOptions,
-    errorCode: string | undefined,
+    errorCode: ErrorCode | undefined,
     assertionFailedErrorMessage: string | Error | NotError<Record<string, unknown>> | unknown | undefined,
     optionalParams: NotError<unknown>[]    
   ): ErrorResultDetailsConstructorOptions {
