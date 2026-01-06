@@ -143,6 +143,50 @@ export type ApiErrorResultFactoryOptions = ApiErrorResultConstructorOptions & Er
 export type ApiErrorResultFactoryOptionsWithoutLogging = ApiErrorResultConstructorOptions;
 
 /**
+ * Match handlers for all the error details classes.
+ */
+export type StandardErrorDetailsMatchHandlers<TErrorDetails extends AbstractErrorResultDetails, TErrorReturn> = {
+  apiError?: (error: Extract<TErrorDetails, ApiErrorResultDetails>) => TErrorReturn;
+  assertionFailedError?: (error: Extract<TErrorDetails, AssertionFailedErrorResultDetails>) => TErrorReturn;
+  technicalError?: (error: Extract<TErrorDetails, TechnicalErrorResultDetails>) => TErrorReturn;
+  userError?: (error: Extract<TErrorDetails, UserErrorResultDetails>) => TErrorReturn;
+  shortCircuitedError?: (error: Extract<TErrorDetails, ShortCircuitedErrorResultDetails>) => TErrorReturn;
+};
+
+/**
+ * Match handlers for a `Result`.
+ */
+export type MatchHandlers<TOkValue, TErrorDetails extends AbstractErrorResultDetails, TNextOkValue, TErrorReturn> =
+  StandardErrorDetailsMatchHandlers<TErrorDetails, TErrorReturn> & {
+    ok: (value: TOkValue) => TNextOkValue;
+    error: (error: TErrorDetails) => TErrorReturn;
+  };
+
+/**
+ * Match handlers for a `Result` with a default error result factory.
+ */
+export type MatchCatchDefaultHandlers<TOkValue, TErrorDetails extends AbstractErrorResultDetails, TNextOkValue, TErrorReturn> =
+  StandardErrorDetailsMatchHandlers<TErrorDetails, TErrorReturn> & {
+    ok: (value: TOkValue) => TNextOkValue;
+    error: (error: TErrorDetails) => TErrorReturn;
+  };
+
+/**
+ * Match handlers for a `Result` with a custom error result factory.
+ */
+export type MatchCatchHandlers<
+  TOkValue,
+  TErrorDetails extends AbstractErrorResultDetails,
+  TNextOkValue,
+  TNextErrorDetails extends AbstractErrorResultDetails,
+  TOnErrorReturn
+> = StandardErrorDetailsMatchHandlers<TErrorDetails, TOnErrorReturn> & {
+  ok: (value: TOkValue) => TNextOkValue;
+  okErrorResultFactory: ErrorResultFactory<TNextErrorDetails>;
+  error: (error: TErrorDetails) => TOnErrorReturn;
+};
+
+/**
  * An interface for methods to operate on a `Result`.
  */
 export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails> {
@@ -253,11 +297,6 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
     onError: (error: TErrorDetails) => TErrorReturn,
   ): TNextOkValue | TErrorReturn;
 
-  match<TNextOkValue, TErrorReturn>(handlers: {
-    ok: (value: TOkValue) => TNextOkValue;
-    error: (error: TErrorDetails) => TErrorReturn;
-  }): TNextOkValue | TErrorReturn;
-
   /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param logProperties The log properties to use for logging if the onOk callback throws an error. 
@@ -286,6 +325,40 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
     onOk: (value: TOkValue) => TNextOkValue,
     onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
     onError: (error: TErrorDetails) => TOnErrorReturn): TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn;
+
+  /**
+   * A named-parameter alternative to `foldNoCatch`.
+   * @param handlers.ok The callback to call if the result is an ok result.
+   *                    If the callback throws an error, it is NOT caught, so it will be propagated.
+   * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
+   * @returns the result of the ok handler if the result is an ok result, or the result of the error handler if the result is an error result.
+   */
+  matchNoCatch<TNextOkValue, TErrorReturn>(
+    handlers: MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>
+  ): TNextOkValue | TErrorReturn;
+
+  /**
+   * A named-parameter alternative to `foldCatchDefault`.
+   * @param logProperties The log properties to use for logging if the handlers.ok callback throws an error.
+   * @param handlers.ok The callback to call if the result is an ok result.
+   *                    If the callback throws an error, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
+   */
+  matchCatchDefault<TNextOkValue, TErrorReturn>(
+    logProperties: StandardLogPropertiesCore,
+    handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>,
+  ): TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn;
+
+  /**
+   * A named-parameter alternative to `foldCatch`.
+   * @param handlers.ok The callback to call if the result is an ok result.
+   *                    If the callback throws an error, it is caught and the value returned from handlers.okErrorResultFactory is returned.
+   * @param handlers.okErrorResultFactory The error result factory to create an error result if the handlers.ok callback throws an error.
+   * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
+   */
+  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
+    handlers: MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  ): TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn;
 
   /**
    * Map to transform the ok value of the result, leaving errors unchanged.

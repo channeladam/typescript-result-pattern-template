@@ -50,12 +50,119 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'error-path');
   });
 
-  test('match routes to error handler for error results and provides correct instance', () => {
+  test('matchCatchDefault routes to error handler for error results and does not call ok handler', () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
 
-    const out = err.match({
+    const okHandler = mock.fn(() => 'success-path');
+    const errorHandler = mock.fn(() => 'error-path');
+
+    const out = err.matchCatchDefault(
+      { context },
+      {
+        ok: okHandler,
+        error: errorHandler,
+      },
+    );
+
+    assert.equal(okHandler.mock.calls.length, 0);
+    assert.equal(errorHandler.mock.calls.length, 1);
+    assert.equal(out, 'error-path');
+  });
+
+  test('matchNoCatch prefers standard error-details specific handler when provided', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const technicalHandler = mock.fn(() => 'technical-path');
+    const errorHandler = mock.fn(() => 'generic-error-path');
+
+    const out = err.matchNoCatch({
+      ok: () => 'success-path',
+      technicalError: technicalHandler,
+      error: errorHandler,
+    });
+
+    assert.equal(technicalHandler.mock.calls.length, 1);
+    assert.equal(errorHandler.mock.calls.length, 0);
+    assert.equal(out, 'technical-path');
+  });
+
+  test('matchCatchDefault prefers standard error-details specific handler when provided', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const technicalHandler = mock.fn(() => 'technical-path');
+    const errorHandler = mock.fn(() => 'generic-error-path');
+
+    const out = err.matchCatchDefault(
+      { context },
+      {
+        ok: () => 'success-path',
+        technicalError: technicalHandler,
+        error: errorHandler,
+      },
+    );
+
+    assert.equal(technicalHandler.mock.calls.length, 1);
+    assert.equal(errorHandler.mock.calls.length, 0);
+    assert.equal(out, 'technical-path');
+  });
+
+  test('matchCatch prefers standard error-details specific handler when provided', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const technicalHandler = mock.fn(() => 'technical-path');
+    const errorHandler = mock.fn(() => 'generic-error-path');
+    const okHandler = mock.fn(() => 'success-path');
+    const okErrorResultFactory = mock.fn(() => ResultFactory.userError({ context, log: false }, 'UE', 'unreachable'));
+
+    const out = err.matchCatch({
+      ok: okHandler,
+      okErrorResultFactory,
+      technicalError: technicalHandler,
+      error: errorHandler,
+    });
+
+    assert.equal(okHandler.mock.calls.length, 0);
+    assert.equal(okErrorResultFactory.mock.calls.length, 0);
+    assert.equal(technicalHandler.mock.calls.length, 1);
+    assert.equal(errorHandler.mock.calls.length, 0);
+    assert.equal(out, 'technical-path');
+  });
+
+  test('matchCatch routes to error handler for error results and does not call ok handler or okErrorResultFactory', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const okHandler = mock.fn(() => 'success-path');
+    const okErrorResultFactory = mock.fn(() => ResultFactory.userError({ context, log: false }, 'UE', 'unreachable'));
+    const errorHandler = mock.fn(() => 'error-path');
+
+    const out = err.matchCatch({
+      ok: okHandler,
+      okErrorResultFactory,
+      error: errorHandler,
+    });
+
+    assert.equal(okHandler.mock.calls.length, 0);
+    assert.equal(okErrorResultFactory.mock.calls.length, 0);
+    assert.equal(errorHandler.mock.calls.length, 1);
+    assert.equal(out, 'error-path');
+  });
+
+  test('matchNoCatch routes to error handler for error results and provides correct instance', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const out = err.matchNoCatch({
       ok: () => 'success-path',
       error: (e) => {
         assert.ok(e instanceof TechnicalErrorResultDetails);

@@ -3,6 +3,11 @@ import { describe, test, mock } from 'node:test';
 
 // Results
 import { OkResult } from '../src/results/ok-result';
+import { ErrorResult } from '../src/results/error-result';
+
+// Error Result Details
+import { TechnicalErrorResultDetails } from '../src/results/error-result-details/technical-error-result-details';
+import { UserErrorResultDetails } from '../src/results/error-result-details/user-error-result-details';
 
 // Factories
 import { ResultFactory } from '../src/results/result.factory';
@@ -85,15 +90,47 @@ describe('OkResult', () => {
     assert.equal(output, 2);
   });
 
-  test('match calls ok handler and returns its result', () => {
+  test('matchNoCatch calls ok handler and returns its result', () => {
     const res = ResultFactory.ok({ a: 1 });
 
-    const output = res.match({
+    const output = res.matchNoCatch({
       ok: (value) => value.a + 1,
       error: () => -1,
     });
 
     assert.equal(output, 2);
+  });
+
+  test('matchCatchDefault returns TechnicalErrorResult when ok handler throws', () => {
+    const res = ResultFactory.ok(42);
+
+    const output = res.matchCatchDefault(
+      { context: ['matchCatchDefault'] },
+      {
+        ok: () => {
+          throw new Error('boom');
+        },
+        error: () => 'unreachable',
+      },
+    );
+
+    assert.ok(output instanceof ErrorResult);
+    assert.ok(output.errorDetails instanceof TechnicalErrorResultDetails);
+  });
+
+  test('matchCatch returns ErrorResult from okErrorResultFactory when ok handler throws', () => {
+    const res = ResultFactory.ok(42);
+
+    const output = res.matchCatch({
+      ok: () => {
+        throw new Error('boom');
+      },
+      okErrorResultFactory: (err) => ResultFactory.userError({ context: ['matchCatch'], log: false }, 'UE', String(err)),
+      error: () => 'unreachable',
+    });
+
+    assert.ok(output instanceof ErrorResult);
+    assert.ok(output.errorDetails instanceof UserErrorResultDetails);
   });
 
   test('valueOrThrow returns unwrapped value', () => {

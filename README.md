@@ -262,18 +262,6 @@ function handle(result: Result<number>) {
 }
 ```
 
-### `match({ ok, error })`
-
-```ts
-import { Result } from "./src/results/result.types";
-
-function handle(result: Result<number>) {
-  return result.match({
-    ok: (value) => `ok: ${value}`,
-    error: (error) => `error: ${String(error.errorMessage ?? error)}`,
-  });
-}
-```
 
 ### `foldCatchDefault(logProperties, onOk, onError)`
 
@@ -317,6 +305,86 @@ function handleWithCustomCatch(result: Result<number>) {
     (err) => Result.userError({ ...logProperties, log: false }, MyErrorCode.Invalid, String(err)),
     () => 0,
   );
+}
+```
+
+### `matchNoCatch({ ok, error })`
+
+```ts
+import { Result } from "./src/results/result.types";
+
+function handle(result: Result<number>) {
+  return result.matchNoCatch({
+    ok: (value) => `ok: ${value}`,
+    error: (error) => `error: ${String(error.errorMessage ?? error)}`,
+  });
+}
+```
+
+### `match({ ok, technicalError, error })`
+
+Use this when you want a named-parameter alternative to `foldNoCatch`, but you also want to handle specific standard error types without doing manual type-guards.
+
+```ts
+import { Result } from "./src/results/result.types";
+import type { StandardLogProperties } from "./src/logging/logging.types";
+
+function handleWithSpecificErrorHandler(result: Result<number>) {
+  const logProperties: StandardLogProperties = {
+    context: ["handleWithSpecificErrorHandler"],
+  };
+
+  return result.matchNoCatch({
+    ok: (value) => `ok: ${value}`,
+    technicalError: (error) => {
+      return `technical-error: ${error.formatErrorResult()}`;
+    },
+    error: (error) => {
+      return `generic-error: ${error.formatErrorResult()}`;
+    },
+  });
+}
+```
+
+### `matchCatchDefault(logProperties, { ok, error })`
+
+```ts
+import { Result } from "./src/results/result.types";
+import type { StandardLogProperties } from "./src/logging/logging.types";
+
+function handleWithDefaultCatch(result: Result<number>) {
+  const logProperties: StandardLogProperties = {
+    context: ["handleWithDefaultCatch"],
+  };
+
+  return result.matchCatchDefault(logProperties, {
+    ok: (value) => {
+      if (value === 0) {
+        throw new Error("boom");
+      }
+      return `ok: ${value}`;
+    },
+    error: (error) => `error: ${String(error.errorMessage ?? error)}`,
+  });
+}
+```
+
+### `matchCatch({ ok, okErrorResultFactory, error })`
+
+```ts
+import { Result } from "./src/results/result.types";
+import type { StandardLogProperties } from "./src/logging/logging.types";
+
+function handleWithCustomCatch(result: Result<number>) {
+  const logProperties: StandardLogProperties = {
+    context: ["handleWithCustomCatch"],
+  };
+
+  return result.matchCatch({
+    ok: (value) => value + 1,
+    okErrorResultFactory: (err) => Result.userError({ ...logProperties, log: false }, "Invalid", String(err)),
+    error: () => 0,
+  });
 }
 ```
 

@@ -1,11 +1,18 @@
 // Types
 import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
-import { Result, type AllErrorResultDetails, type ErrorResultFactory, type ResultOperations } from './result.types';
+import { Result, type AllErrorResultDetails, type ErrorResultFactory, type MatchCatchDefaultHandlers, type MatchCatchHandlers, type MatchHandlers, type ResultOperations } from './result.types';
 import { ResultDiscriminantTags } from './result.types';
 import type { StandardLogPropertiesCore } from '../logging/logging.types';
 
+// Error Result Details discriminants
+import { ErrorResultDetailsDiscriminantTags } from './error-result-details.types';
+
 // Error Result Details
+import type { ApiErrorResultDetails } from './error-result-details/api-error-result-details';
+import type { AssertionFailedErrorResultDetails } from './error-result-details/assertion-failed-error-result-details';
+import type { ShortCircuitedErrorResultDetails } from './error-result-details/short-circuited-error-result-details';
 import type { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
+import type { UserErrorResultDetails } from './error-result-details/user-error-result-details';
 
 // Results
 import { AbstractResult } from './abstract-result';
@@ -20,6 +27,8 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   override readonly isError = true as const;    // NOTE: this also is a discriminant tag.
   override readonly isOk = false as const; // NOTE: this also is a discriminant tag.
   readonly errorDetails: TErrorDetails;
+
+  private static readonly _NOT_ROUTED = Symbol('ErrorResult.NOT_ROUTED');
 
   /**
    * Instantiates a new `ErrorResult`.
@@ -161,13 +170,6 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     return onError(this.errorDetails);
   }
 
-  match<TNextOkValue, TErrorReturn>(handlers: {
-    ok: (value: never) => TNextOkValue;
-    error: (error: TErrorDetails) => TErrorReturn;
-  }): TNextOkValue | TErrorReturn {
-    return handlers.error(this.errorDetails);
-  }
-
   /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param logProperties The log properties to use for logging if the onOk callback throws an error. 
@@ -199,7 +201,88 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     _onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
     onError: (error: TErrorDetails) => TOnErrorReturn): TOnErrorReturn {
       return onError(this.errorDetails);
+  }
+
+  private _dispatchStandardErrorHandlers<TErrorReturn>(handlers: {
+    apiError?: (error: Extract<TErrorDetails, ApiErrorResultDetails>) => TErrorReturn;
+    assertionFailedError?: (error: Extract<TErrorDetails, AssertionFailedErrorResultDetails>) => TErrorReturn;
+    technicalError?: (error: Extract<TErrorDetails, TechnicalErrorResultDetails>) => TErrorReturn;
+    userError?: (error: Extract<TErrorDetails, UserErrorResultDetails>) => TErrorReturn;
+    shortCircuitedError?: (error: Extract<TErrorDetails, ShortCircuitedErrorResultDetails>) => TErrorReturn;
+  }): TErrorReturn | typeof ErrorResult._NOT_ROUTED {
+    switch (this.errorDetails.discriminantTag) {
+      case ErrorResultDetailsDiscriminantTags.ApiError:
+        return handlers.apiError
+          ? handlers.apiError(this.errorDetails as Extract<TErrorDetails, ApiErrorResultDetails>)
+          : ErrorResult._NOT_ROUTED;
+      case ErrorResultDetailsDiscriminantTags.AssertionFailedError:
+        return handlers.assertionFailedError
+          ? handlers.assertionFailedError(this.errorDetails as Extract<TErrorDetails, AssertionFailedErrorResultDetails>)
+          : ErrorResult._NOT_ROUTED;
+      case ErrorResultDetailsDiscriminantTags.TechnicalError:
+        return handlers.technicalError
+          ? handlers.technicalError(this.errorDetails as Extract<TErrorDetails, TechnicalErrorResultDetails>)
+          : ErrorResult._NOT_ROUTED;
+      case ErrorResultDetailsDiscriminantTags.UserError:
+        return handlers.userError
+          ? handlers.userError(this.errorDetails as Extract<TErrorDetails, UserErrorResultDetails>)
+          : ErrorResult._NOT_ROUTED;
+      case ErrorResultDetailsDiscriminantTags.ShortCircuitedError:
+        return handlers.shortCircuitedError
+          ? handlers.shortCircuitedError(this.errorDetails as Extract<TErrorDetails, ShortCircuitedErrorResultDetails>)
+          : ErrorResult._NOT_ROUTED;
+      default:
+        return ErrorResult._NOT_ROUTED;
     }
+  }
+
+  /**
+   * A named-parameter alternative to `foldNoCatch`.
+   * @param handlers.ok The callback to call if the result is an ok result.
+   *                    If the callback throws an error, it is NOT caught, so it will be propagated.
+   * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
+   * @returns the result of the ok handler if the result is an ok result, or the result of the error handler if the result is an error result.
+   */
+  matchNoCatch<TNextOkValue, TErrorReturn>(
+    handlers: MatchHandlers<never, TErrorDetails, TNextOkValue, TErrorReturn>
+  ): TNextOkValue | TErrorReturn {
+    const routed = this._dispatchStandardErrorHandlers<TErrorReturn>(handlers);
+    if (routed !== ErrorResult._NOT_ROUTED) {
+      return routed;
+    }
+    return handlers.error(this.errorDetails);
+  }
+
+  /**
+   * A named-parameter alternative to `foldCatchDefault`.
+   * @param logProperties The log properties to use for logging if the handlers.ok callback throws an error.
+   * @param handlers.ok The callback to call if the result is an ok result.
+   *                    If the callback throws an error, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
+   */
+  matchCatchDefault<TNextOkValue, TErrorReturn>(
+    _logProperties: StandardLogPropertiesCore,
+    handlers: MatchCatchDefaultHandlers<never, TErrorDetails, TNextOkValue, TErrorReturn>,
+  ): TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn {
+    const routed = this._dispatchStandardErrorHandlers<TErrorReturn>(handlers);
+    if (routed !== ErrorResult._NOT_ROUTED) {
+      return routed;
+    }
+    return handlers.error(this.errorDetails);
+  }
+
+  /**
+   * A named-parameter alternative to `foldCatch`.
+   */
+  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
+    handlers: MatchCatchHandlers<never, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  ): TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn {
+    const routed = this._dispatchStandardErrorHandlers<TOnErrorReturn>(handlers);
+    if (routed !== ErrorResult._NOT_ROUTED) {
+      return routed;
+    }
+    return handlers.error(this.errorDetails);
+  }
 
   /**
    * Map to transform the ok value of the result, leaving errors unchanged.

@@ -63,13 +63,26 @@ class MyService {
     });
 
     // (b) Named-parameter matching style
-    someResult.match({
+    someResult.matchNoCatch({
       ok: (ok) => {
         LOG.success(logProperties, ok.stuff);
       },
       error: (error) => {
         const formattedError = error.formatErrorResult();
         LOG.error(logProperties, formattedError);
+      },
+    });
+
+    const technicalErr = Result.technicalError(logProperties, 'ParseFailed', new Error('boom'));
+    technicalErr.matchNoCatch({
+      ok: () => {
+        // [Not called]
+      },
+      technicalError: (error) => {
+        LOG.error(logProperties, error.formatErrorResult());
+      },
+      error: (error) => {
+        // [Not called]
       },
     });
 
@@ -135,6 +148,33 @@ class MyService {
     const foldedValue2 = okResult.foldCatchDefault(logProperties, (ok) => { if (ok === 40) throw new Error('boom'); }, (error) => error);
     if (foldedValue2 instanceof ErrorResult) {
       const errorDetails2 = foldedValue2.errorDetails;
+    }
+
+    const matchedValue1 = okResult.matchCatchDefault(logProperties, {
+      ok: (value) => {
+        if (value === 42) {
+          throw new Error('boom');
+        }
+        return value;
+      },
+      error: () => -1,
+    });
+    if (matchedValue1 instanceof ErrorResult) {
+      LOG.error(logProperties, matchedValue1.errorDetails.formatErrorResult());
+    }
+
+    const matchedValue2 = okResult.matchCatch({
+      ok: (value) => {
+        if (value === 42) {
+          throw new Error('boom');
+        }
+        return value;
+      },
+      okErrorResultFactory: (err) => Result.userError({ ...logProperties, log: false }, 'Invalid', String(err)),
+      error: () => -1,
+    });
+    if (matchedValue2 instanceof ErrorResult) {
+      LOG.error(logProperties, matchedValue2.errorDetails.formatErrorResult());
     }
 
     LOG.end(logProperties);
