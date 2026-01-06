@@ -126,6 +126,7 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
    * @returns the unwrapped error details if the result is an error result, or the given default value if the result is an ok result.
    */
   errorDetailsOrDefault<TDefault>(_defaultValue: TDefault): TErrorDetails {
+    void _defaultValue;
     return this.errorDetails;
   }
 
@@ -135,6 +136,7 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
    * @throws {Error}
    */
   errorDetailsOrThrow(_errorFactory: () => Error): TErrorDetails {
+    void _errorFactory;
     return this.errorDetails;
   }
 
@@ -148,6 +150,7 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
    * ```
    */
   errorDetailsOrElse<TElseReturn>(_onOk: () => TElseReturn): TErrorDetails {
+    void _onOk;
     return this.errorDetails;
   }
 
@@ -167,6 +170,7 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     _onOk: (value: never) => TNextOkValue,
     onError: (error: TErrorDetails) => TErrorReturn,
   ): TErrorReturn {
+    void _onOk;
     return onError(this.errorDetails);
   }
 
@@ -181,6 +185,8 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     _logProperties: StandardLogPropertiesCore,
     _onOk: (value: never) => TNextOkValue,
     onError: (error: TErrorDetails) => TErrorReturn): TErrorReturn {
+      void _logProperties;
+      void _onOk;
       return onError(this.errorDetails);
     }
 
@@ -200,6 +206,8 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     _onOk: (value: never) => TNextOkValue,
     _onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
     onError: (error: TErrorDetails) => TOnErrorReturn): TOnErrorReturn {
+      void _onOk;
+      void _onOkErrorResultFactory;
       return onError(this.errorDetails);
   }
 
@@ -292,6 +300,7 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
    */
   mapNoCatch<TNextOkValue>(_onOk: (value: never) => TNextOkValue): ErrorResult<TErrorDetails>;
   mapNoCatch<TNextOkValue>(_onOk: (value: never) => TNextOkValue): Result<TNextOkValue, TErrorDetails> {
+    void _onOk;
     return this as unknown as Result<TNextOkValue, TErrorDetails>;
   }
 
@@ -303,6 +312,8 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
    */
   mapCatchDefault<TNextOkValue>(_logProperties: StandardLogPropertiesCore, _onOk: (value: never) => TNextOkValue): ErrorResult<TErrorDetails | TechnicalErrorResultDetails>;
   mapCatchDefault<TNextOkValue>(_logProperties: StandardLogPropertiesCore, _onOk: (value: never) => TNextOkValue): Result<TNextOkValue, TErrorDetails | TechnicalErrorResultDetails> {
+    void _logProperties;
+    void _onOk;
     return this as unknown as Result<TNextOkValue, TErrorDetails>;
   }
 
@@ -325,6 +336,8 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     _onOk: (value: never) => TNextOkValue,
     _errorResultFactory: ErrorResultFactory<TNextErrorDetails>,
   ): Result<TNextOkValue, TNextErrorDetails | TErrorDetails> {
+    void _onOk;
+    void _errorResultFactory;
     return this as unknown as Result<TNextOkValue, TErrorDetails>;
   }
 
@@ -347,6 +360,7 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   andThenNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     _onOk: (value: never) => Result<TNextOkValue, TNextErrorDetails>
   ): Result<TNextOkValue, TNextErrorDetails> {
+    void _onOk;
     return this as unknown as Result<TNextOkValue, TNextErrorDetails>;
   }
 
@@ -360,6 +374,8 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     _logProperties: StandardLogPropertiesCore,
     _onOk: (value: never) => Result<TNextOkValue, TNextErrorDetails>,
   ): Result<TNextOkValue, TNextErrorDetails | TechnicalErrorResultDetails> {
+    void _logProperties;
+    void _onOk;
     return this as unknown as Result<TNextOkValue, TNextErrorDetails>;
   }
 
@@ -373,6 +389,8 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     _onOk: (value: never) => Result<TNextOkValue, TNextOkErrorDetails>,
     _errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): Result<TNextOkValue, TNextOkErrorDetails | TErrorResultFactoryErrorDetails | TErrorDetails> {
+    void _onOk;
+    void _errorResultFactory;
     return this as unknown as Result<TNextOkValue, TErrorDetails>;
   }
 

@@ -86,6 +86,7 @@ export class OkResult<TOkValue> extends AbstractResult
    * ```
    */
   valueOrDefault<TDefault>(defaultValue: TDefault): TOkValue {
+    void defaultValue;
     return this.value;
   }
 
@@ -100,6 +101,7 @@ export class OkResult<TOkValue> extends AbstractResult
    * ```
    */
   valueOrThrow(errorFactory: (errorDetails: never) => Error): TOkValue {
+    void errorFactory;
     return this.value;
   }
 
@@ -113,6 +115,7 @@ export class OkResult<TOkValue> extends AbstractResult
    * ```
    */
   valueOrElse<TElseReturn>(onError: (errorDetails: never) => TElseReturn): TOkValue {
+    void onError;
     return this.value;
   }
   
@@ -316,6 +319,7 @@ export class OkResult<TOkValue> extends AbstractResult
   mapError<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: never) => TNextErrorDetails
   ): Result<TOkValue, TNextErrorDetails> {
+    void onError;
     return this as unknown as Result<TOkValue, TNextErrorDetails>;
   }
 
@@ -376,6 +380,7 @@ export class OkResult<TOkValue> extends AbstractResult
   orElseNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
   ): Result<TOkValue | TNextOkValue, TNextErrorDetails> {
+    void onError;
     return this as unknown as Result<TOkValue, TNextErrorDetails>;
   }
 
@@ -391,6 +396,8 @@ export class OkResult<TOkValue> extends AbstractResult
     logProperties: StandardLogPropertiesCore,
     onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
   ): Result<TOkValue | TNextOkValue, TNextErrorDetails | TechnicalErrorResultDetails> {
+    void logProperties;
+    void onError;
     return this as unknown as Result<TOkValue, TNextErrorDetails>;
   }
 
@@ -406,6 +413,8 @@ export class OkResult<TOkValue> extends AbstractResult
     onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): Result<TOkValue | TNextOkValue, TNextErrorDetails | TErrorResultFactoryErrorDetails> {
+    void onError;
+    void errorResultFactory;
     return this as unknown as Result<TOkValue, TNextErrorDetails>;
   }
 }
