@@ -30,10 +30,22 @@ const classContext = 'ResultFactory';
  * Factory functions to create instances of Result Pattern Results.
  */
 export abstract class ResultFactory {
+  private static readonly _OK_UNDEFINED_SINGLETON: OkResult<undefined> = Object.freeze(new OkResult<undefined>(undefined)) as OkResult<undefined>;
+
   /**
    * Creates a Result Pattern OkResult (does not log).
    */
-  static ok<TOkValue>(okValue: TOkValue): OkResult<TOkValue> {
+  static ok(): OkResult<void>;
+  static ok<TOkValue>(okValue: TOkValue): OkResult<TOkValue>;
+  static ok<TOkValue>(okValue?: TOkValue): OkResult<TOkValue> | OkResult<void> {
+    if (arguments.length === 0) {
+      return this._OK_UNDEFINED_SINGLETON as unknown as OkResult<void>;
+    }
+
+    if (okValue === undefined) {
+      return this._OK_UNDEFINED_SINGLETON as unknown as OkResult<TOkValue>;
+    }
+
     return new OkResult<TOkValue>(okValue);
   }
 

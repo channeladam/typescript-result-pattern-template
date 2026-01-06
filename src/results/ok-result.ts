@@ -44,7 +44,7 @@ export class OkResult<TOkValue> extends AbstractResult
    * @returns the result with a void ok value type.
    */
   toVoidResult(): OkResult<void> {
-    return new OkResult<void>(undefined);
+    return Result.ok();
   }
 
   /**
