@@ -30,20 +30,28 @@ const classContext = 'ResultFactory';
  * Factory functions to create instances of Result Pattern Results.
  */
 export abstract class ResultFactory {
-  private static readonly _OK_UNDEFINED_SINGLETON: OkResult<undefined> = Object.freeze(new OkResult<undefined>(undefined)) as OkResult<undefined>;
+  private static _OK_UNDEFINED_SINGLETON: Readonly<OkResult<void>> | undefined;
+
+  private static get _okUndefinedSingleton(): Readonly<OkResult<void>> {
+    if (!this._OK_UNDEFINED_SINGLETON) {
+      this._OK_UNDEFINED_SINGLETON = Object.freeze(new OkResult<void>(undefined));
+    }
+
+    return this._OK_UNDEFINED_SINGLETON;
+  }
 
   /**
    * Creates a Result Pattern OkResult (does not log).
    */
   static ok(): OkResult<void>;
   static ok<TOkValue>(okValue: TOkValue): OkResult<TOkValue>;
-  static ok<TOkValue>(okValue?: TOkValue): OkResult<TOkValue> | OkResult<void> {
+  static ok<TOkValue>(okValue?: TOkValue): OkResult<TOkValue> | Readonly<OkResult<void>> {
     if (arguments.length === 0) {
-      return this._OK_UNDEFINED_SINGLETON as unknown as OkResult<void>;
+      return this._okUndefinedSingleton;
     }
 
     if (okValue === undefined) {
-      return this._OK_UNDEFINED_SINGLETON as unknown as OkResult<TOkValue>;
+      return this._okUndefinedSingleton;
     }
 
     return new OkResult<TOkValue>(okValue);

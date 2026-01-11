@@ -1,4 +1,5 @@
 // Types
+import type { ResultDiscriminantTags } from './result.values';
 import type { StandardLogPropertiesCore } from '../logging/logging.types';
 
 // Results (type only to avoid circular dependencies)
@@ -63,14 +64,6 @@ export type Result<TOkValue, TErrorDetails extends AbstractErrorResultDetails = 
  * The main `Result` value that you will use - an shorter alias for the ResultFactory.
  */
 export const Result = ResultFactory;
-
-/**
- * Constant values for all the result discriminant tags.
- */
-export const ResultDiscriminantTags = { 
-  OkResult: 'OkResult',
-  ErrorResult: 'ErrorResult',
-} as const;
 
 /**
  * A type for all the Result discriminant tags.

@@ -1,7 +1,7 @@
 // Types
 import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
 import { Result, type AllErrorResultDetails, type ErrorResultFactory, type MatchCatchDefaultHandlers, type MatchCatchHandlers, type MatchHandlers, type ResultOperations } from './result.types';
-import { ResultDiscriminantTags } from './result.types';
+import { ResultDiscriminantTags } from './result.values';
 import type { StandardLogPropertiesCore } from '../logging/logging.types';
 
 // Error Result Details
