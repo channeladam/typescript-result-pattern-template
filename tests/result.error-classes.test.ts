@@ -93,4 +93,40 @@ describe('Error Result Classes', () => {
     assert.equal(generated1, generated2);
     assert.match(generated1, /^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
   });
+
+  test('Lazy errorInstanceId getter is invoked as part of JSON serialization', () => {
+    const err = new TechnicalErrorResultDetails({ context, correlationId, errorCode: 'TE', errorMessage: 'boom' });
+
+    const jsonBefore = JSON.stringify(err);
+    assert.match(jsonBefore, /errorInstanceId/);
+
+    const generated = err.errorInstanceId;
+    assert.ok(typeof generated === 'string');
+    assert.match(generated, /^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+
+    const jsonAfter = JSON.stringify(err);
+    assert.match(jsonAfter, new RegExp(`\\"errorInstanceId\\":\\"${generated}\\"`));
+
+    assert.equal(jsonBefore, jsonAfter);
+  });
+
+  test('Error details can be serialized and deserialized into an equivalent instance', () => {
+    const err = new TechnicalErrorResultDetails({ context, correlationId, errorCode: 'TE', errorMessage: 'boom' });
+    const json = JSON.stringify(err);
+    const parsed = JSON.parse(json) as Record<string, unknown>;
+
+    const deserialized = new TechnicalErrorResultDetails({
+      context: parsed.context as typeof context,
+      correlationId: parsed.correlationId as string,
+      errorCode: parsed.errorCode as string,
+      errorMessage: parsed.errorMessage as string,
+      errorInstanceId: parsed.errorInstanceId as string,
+    });
+
+    assert.deepEqual(deserialized.context, err.context);
+    assert.equal(deserialized.correlationId, err.correlationId);
+    assert.equal(deserialized.errorCode, err.errorCode);
+    assert.equal(deserialized.errorMessage, err.errorMessage);
+    assert.equal(deserialized.errorInstanceId, err.errorInstanceId);
+  });
 });

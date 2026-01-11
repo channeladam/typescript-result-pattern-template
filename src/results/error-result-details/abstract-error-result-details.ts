@@ -34,6 +34,8 @@ export abstract class AbstractErrorResultDetails {
    * Convert all the values into an ErrorResultDetailsConstructorOptions typed object.
    */
   protected toErrorResultDetailsConstructorOptions(): ErrorResultDetailsConstructorOptions {
+    // NOTE: We are intentionally using all the private fields to get the values to be used as constructor options,
+    //       as we don't want to touch any getters that may return default values or trigger side effects.
     return {
       context: this._context,
       errorCode: this._errorCode,
@@ -68,6 +70,7 @@ export abstract class AbstractErrorResultDetails {
    * A unique identifier for the error - intended as a support reference identifier.
    */
   get errorInstanceId(): string | undefined {
+    // Lazily create the error instance ID if it hasn't been created yet for performance reasons - to avoid generating when it is not needed.
     if (ObjectUtils.isNullOrUndefined(this._errorInstanceId)) {
       this._errorInstanceId = ErrorUtils.createErrorInstanceId();
     }
@@ -101,5 +104,21 @@ export abstract class AbstractErrorResultDetails {
     const errorCode = ObjectUtils.isNullOrUndefined(this.errorCode) ? '' : String(this.errorCode);
     const errorMessage = ObjectUtils.isNullOrUndefined(this.errorMessage) ? '' : String(this.errorMessage);
     return `${formattedContext} - ${errorCode} - ${errorMessage}`;
+  }
+
+  /**
+   * Convert the error result details into a JSON object.
+   * NOTE: JSON.stringify() calls this method.
+   */
+  toJSON(): Record<string, unknown> {
+    // NOTE: We are intentionally using all the getters to get the values to be used for serialization,
+    //       as we want to ensure that all values are serialized as if all getters were used.
+    return { 
+      context: this.context,
+      errorCode: this.errorCode,
+      errorMessage: this.errorMessage,
+      errorInstanceId: this.errorInstanceId,
+      correlationId: this.correlationId
+    };
   }
 }
