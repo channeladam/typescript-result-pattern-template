@@ -274,6 +274,24 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   errorDetailsOrElse<TElseReturn>(onOk: () => TElseReturn): TErrorDetails | TElseReturn;
 
   /**
+   * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
+   * If this is an error result, this is a no-op.
+   *
+   * @param onOk The callback to call if the result is an ok result.
+   * @returns the original result instance (for fluent chaining).
+   */
+  tap(onOk: (value: TOkValue) => void): this;
+
+  /**
+   * Runs a side-effect on the error details if this is an error result, without transforming the error.
+   * If this is an ok result, this is a no-op.
+   *
+   * @param onError The callback to call if the result is an error result.
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapError(onError: (errorDetails: TErrorDetails) => void): this;
+
+  /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param onOk The callback to call if the result is an ok result.
    *             If the callback throws an error, it is NOT caught, so it will be propagated.

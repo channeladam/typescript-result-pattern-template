@@ -25,6 +25,29 @@ describe('OkResult', () => {
     assert.deepEqual(res.value, payload);
   });
 
+  test('tap calls onOk and returns the original instance', () => {
+    const res = ResultFactory.ok({ a: 1 });
+    const onOk = mock.fn(() => undefined);
+
+    const out = res.tap(onOk);
+
+    assert.equal(onOk.mock.calls.length, 1);
+    const call = onOk.mock.calls[0];
+    assert.ok(call);
+    assert.deepEqual(call.arguments, [{ a: 1 }]);
+    assert.equal(out, res);
+  });
+
+  test('tapError on ok result does not call onError and returns the original instance', () => {
+    const res = ResultFactory.ok({ a: 1 });
+    const onError = mock.fn(() => undefined);
+
+    const out = res.tapError(onError);
+
+    assert.equal(onError.mock.calls.length, 0);
+    assert.equal(out, res);
+  });
+
   test('mapNoCatch returns a OkResult with mapped value', () => {
     const res = ResultFactory.ok({ a: 1 });
     const mapped = res.mapNoCatch((v) => (v.a + 1).toString());

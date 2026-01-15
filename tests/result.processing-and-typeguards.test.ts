@@ -50,6 +50,32 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'error-path');
   });
 
+  test('tap on error result does not call onOk and returns the original instance', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+    const onOk = mock.fn(() => undefined);
+
+    const out = err.tap(onOk);
+
+    assert.equal(onOk.mock.calls.length, 0);
+    assert.equal(out, err);
+  });
+
+  test('tapError on error result calls onError and returns the original instance', () => {
+    const details = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
+    const err = new ErrorResult<TechnicalErrorResultDetails>(details);
+    const onError = mock.fn(() => undefined);
+
+    const out = err.tapError(onError);
+
+    assert.equal(onError.mock.calls.length, 1);
+    const call = onError.mock.calls[0];
+    assert.ok(call);
+    assert.deepEqual(call.arguments, [details]);
+    assert.equal(out, err);
+  });
+
   test('matchCatchDefault routes to error handler for error results and does not call ok handler', () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
