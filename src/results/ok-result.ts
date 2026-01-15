@@ -15,7 +15,7 @@ import { AbstractResult } from './abstract-result';
  * A Result Pattern result that represents a successful outcome.
  */
 export class OkResult<TOkValue> extends AbstractResult
-    implements ResultOperations<TOkValue, AbstractErrorResultDetails> {
+    implements ResultOperations<TOkValue, never> {
   private _value: TOkValue;
 
   override readonly discriminantTag = ResultDiscriminantTags.OkResult;
@@ -92,7 +92,7 @@ export class OkResult<TOkValue> extends AbstractResult
 
   /**
    * @returns the unwrapped value if the result is an ok result, or throws an error created by the given error factory if the result is an error result.
-   * @param errorFactory The error factory to create an error if the result is an error result.
+   * @param _errorFactory The error factory to create an error if the result is an error result.
    * @throws {Error}
    * @example
    * ```typescript
@@ -100,22 +100,22 @@ export class OkResult<TOkValue> extends AbstractResult
    * const v = okRes.valueOrThrow(() => new Error('nope')); // 42
    * ```
    */
-  valueOrThrow(errorFactory: (errorDetails: never) => Error): TOkValue {
-    void errorFactory;
+  valueOrThrow(_errorFactory: (errorDetails: never) => Error): TOkValue {
+    void _errorFactory;
     return this.value;
   }
 
   /**
    * @returns the unwrapped value if the result is an ok result, or returns the value from the given function if the result is an error result.
-   * @param fn The function to call if the result is an error result. 
+   * @param _onError The function to call if the result is an error result. 
    * @example
    * ```typescript
    * const okRes = Result.ok(42);
    * const v = okRes.valueOrElse(() => 0); // 42
    * ```
    */
-  valueOrElse<TElseReturn>(onError: (errorDetails: never) => TElseReturn): TOkValue {
-    void onError;
+  valueOrElse<TElseReturn>(_onError: (errorDetails: never) => TElseReturn): TOkValue {
+    void _onError;
     return this.value;
   }
   
@@ -163,10 +163,33 @@ export class OkResult<TOkValue> extends AbstractResult
   }
 
   /**
+   * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
+   * If this is an error result, this is a no-op.
+   *
+   * @param onOk The callback to call if the result is an ok result.
+   * @returns the original result instance (for fluent chaining).
+   */
+  tap(onOk: (value: TOkValue) => void): this {
+    onOk(this.value);
+    return this;
+  }
+
+  /**
+   * Runs a side-effect on the error details if this is an error result, without transforming the error.
+   * If this is an ok result, this is a no-op.
+   *
+   * @param _onError The callback to call if the result is an error result.
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapError(_onError: (errorDetails: never) => void): this {
+    void _onError;
+    return this;
+  }
+  /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param onOk The callback to call if the result is an ok result.
    *             If the callback throws an error, it is NOT caught, so it will be propagated.
-   * @param onError The callback to call if the result is an error result.
+   * @param _onError The callback to call if the result is an error result.
    * @returns the result of the callback if the result is an ok result, or the result of the error callback if the result is an error result.
    * @example
    * ```typescript
@@ -176,8 +199,9 @@ export class OkResult<TOkValue> extends AbstractResult
    */
   foldNoCatch<TNextOkValue, TErrorReturn>(
     onOk: (value: TOkValue) => TNextOkValue,
-    onError: (error: never) => TErrorReturn,
+    _onError: (error: never) => TErrorReturn,
   ): TNextOkValue | TErrorReturn {
+    void _onError;
     return onOk(this.value);
   }
 
@@ -186,13 +210,14 @@ export class OkResult<TOkValue> extends AbstractResult
    * @param logProperties The log properties to use for logging if the onOk callback throws an error. 
    * @param onOk The callback to call if the result is an ok result.
    *             If the callback throws an error, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
-   * @param onError The callback to call if the result is an error result.
+   * @param _onError The callback to call if the result is an error result.
    */
   foldCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => TNextOkValue,
-    onError: (error: never) => TErrorReturn
+    _onError: (error: never) => TErrorReturn
   ): TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn {
+    void _onError;
     try {
       return onOk(this.value);
     } catch (err) {
@@ -205,7 +230,7 @@ export class OkResult<TOkValue> extends AbstractResult
    * @param onOk The callback to call if the result is an ok result.
    *             If the callback throws an error, it is caught, and the value returned from the onOkErrorResultFactory is returned.
    * @param onOkErrorResultFactory The error result factory to create an error result if the onOk callback throws an error.
-   * @param onError The callback to call if the result is an error result.
+   * @param _onError The callback to call if the result is an error result.
    * @example
    * ```typescript
    * const okRes = Result.ok(42);
@@ -215,8 +240,9 @@ export class OkResult<TOkValue> extends AbstractResult
   foldCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     onOk: (value: TOkValue) => TNextOkValue,
     onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
-    onError: (error: never) => TOnErrorReturn
+    _onError: (error: never) => TOnErrorReturn
   ): TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn {
+    void _onError;
     try {
       return onOk(this.value);
     } catch (err) {
@@ -266,7 +292,7 @@ export class OkResult<TOkValue> extends AbstractResult
    *       If an error is thrown in the given function, it is NOT caught, so it will be propagated.
    * NOTE: In an error result, the implementation always retypes the Result to a different ok value type.
    */
-  mapNoCatch<TNextOkValue>(onOk: (value: TOkValue) => TNextOkValue): Result<TNextOkValue>;
+  mapNoCatch<TNextOkValue>(onOk: (value: TOkValue) => TNextOkValue): Result<TNextOkValue, never>;
   mapNoCatch<TNextOkValue>(onOk: (value: TOkValue) => TNextOkValue): OkResult<TNextOkValue>{
     return new OkResult(onOk(this.value));
   }
@@ -317,9 +343,9 @@ export class OkResult<TOkValue> extends AbstractResult
    * NOTE: In an ok result, the implementation simply retypes the current ok result instance to a different error type.
    */
   mapError<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
-    onError: (errorDetails: never) => TNextErrorDetails
+    _onError: (errorDetails: never) => TNextErrorDetails
   ): Result<TOkValue, TNextErrorDetails> {
-    void onError;
+    void _onError;
     return this as unknown as Result<TOkValue, TNextErrorDetails>;
   }
 
@@ -378,9 +404,9 @@ export class OkResult<TOkValue> extends AbstractResult
    *       If an error is thrown in the given function, it is caught and the value from the given error result factory is returned.
    */
   orElseNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
-    onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
+    _onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
   ): Result<TOkValue | TNextOkValue, TNextErrorDetails> {
-    void onError;
+    void _onError;
     return this as unknown as Result<TOkValue, TNextErrorDetails>;
   }
 
@@ -393,11 +419,11 @@ export class OkResult<TOkValue> extends AbstractResult
    *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
    */
   orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
-    logProperties: StandardLogPropertiesCore,
-    onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
+    _logProperties: StandardLogPropertiesCore,
+    _onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
   ): Result<TOkValue | TNextOkValue, TNextErrorDetails | TechnicalErrorResultDetails> {
-    void logProperties;
-    void onError;
+    void _logProperties;
+    void _onError;
     return this as unknown as Result<TOkValue, TNextErrorDetails>;
   }
 
@@ -410,11 +436,11 @@ export class OkResult<TOkValue> extends AbstractResult
    *       If an error is thrown in the given function, it is caught and the value from the given error result factory is returned.
    */
   orElseCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
-    onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
-    errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
+    _onError: (errorDetails: never) => Result<TNextOkValue, TNextErrorDetails>,
+    _errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): Result<TOkValue | TNextOkValue, TNextErrorDetails | TErrorResultFactoryErrorDetails> {
-    void onError;
-    void errorResultFactory;
+    void _onError;
+    void _errorResultFactory;
     return this as unknown as Result<TOkValue, TNextErrorDetails>;
   }
 }
