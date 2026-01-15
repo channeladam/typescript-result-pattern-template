@@ -58,6 +58,29 @@ export abstract class ResultFactory {
   }
 
   /**
+   * Combines multiple `Result`s into a single `Result`. Also known as "sequence".
+   * Converts an iterable of `Result<TOkValue, TErrorDetails>` into a single `Result<TOkValue[], TErrorDetails>`.
+   *
+   * If every input result is ok, returns an ok result containing an array of all ok values.
+   * If any input result is an error, returns the first error result (short-circuits).
+   *
+   * NOTE: The input is an `Iterable`, so this works with generators and will not iterate past
+   *       the first error.
+   */
+  static all<TOkValue, TErrorDetails extends AbstractErrorResultDetails>(
+    results: Iterable<Result<TOkValue, TErrorDetails>>
+  ): Result<TOkValue[], TErrorDetails> {
+    const okValues: TOkValue[] = [];
+    for (const result of results) {
+      if (result.isError) {
+        return result as ErrorResult<TErrorDetails>;
+      }
+      okValues.push((result as OkResult<TOkValue>).value);
+    }
+    return this.ok(okValues);
+  }
+
+  /**
    * Creates a Result Pattern ErrorResult with ApiErrorResultDetails (does not log).
    */
   static apiErrorNoLog(options: ApiErrorResultFactoryOptionsWithoutLogging, errorDetails: StandardApiErrorResponse): ErrorResult<ApiErrorResultDetails> {

@@ -167,6 +167,62 @@ describe('ResultFactory - creation helpers', () => {
   });
 });
 
+describe('ResultFactory - all/sequence', () => {
+  test('all returns OkResult of array when all results are ok', () => {
+    const r = ResultFactory.all([
+      ResultFactory.ok(1),
+      ResultFactory.ok(2),
+      ResultFactory.ok(3),
+    ]);
+
+    assert.equal(r.isOk, true);
+    r.foldNoCatch(
+      (values) => assert.deepEqual(values, [1, 2, 3]),
+      () => assert.fail('should be success'),
+    );
+  });
+
+  test('all accepts a generator (success path)', () => {
+    function* results() {
+      yield ResultFactory.ok(1);
+      yield ResultFactory.ok(2);
+      yield ResultFactory.ok(3);
+    }
+
+    const r = ResultFactory.all(results());
+
+    assert.equal(r.isOk, true);
+    r.foldNoCatch(
+      (values) => assert.deepEqual(values, [1, 2, 3]),
+      () => assert.fail('should be success'),
+    );
+  });
+
+  test('all returns OkResult of empty array for empty iterable', () => {
+    const r = ResultFactory.all<number, TechnicalErrorResultDetails>([]);
+
+    assert.equal(r.isOk, true);
+    r.foldNoCatch(
+      (values) => assert.deepEqual(values, []),
+      () => assert.fail('should be success'),
+    );
+  });
+
+  test('all short-circuits on first error and does not over-iterate', () => {
+    const err = ResultFactory.userError({ context, correlationId, errorInstanceId, log: false }, 'UE', 'nope');
+
+    function* results() {
+      yield ResultFactory.ok(1);
+      yield err;
+      throw new Error('should not iterate past first error');
+    }
+
+    const r = ResultFactory.all(results());
+    assert.equal(r.isError, true);
+    assert.equal(r, err);
+  });
+});
+
 describe('ResultFactory - tryCatchDefault', () => {
   test('returns success when function does not throw', () => {
     const r = ResultFactory.tryCatchDefault({ context }, () => 42);
