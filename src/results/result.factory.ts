@@ -81,6 +81,43 @@ export abstract class ResultFactory {
   }
 
   /**
+   * Partitions an array of results into ok values and error details.
+   *
+   * @returns an object with `ok` and `errors` arrays.
+   *          Ordering is preserved within each partition.
+   *
+   * @example
+   * ```typescript
+   * const results = [Result.ok(1), Result.userError({ context }, 'UE', 'nope'), Result.ok(2)];
+   * const { ok, errors } = Result.partition(results);
+   * // ok === [1, 2]
+   * // errors === [UserErrorResultDetails]
+   * ```
+   */
+  static partition<TResult extends OkResult<unknown> | ErrorResult<AbstractErrorResultDetails>>(
+    results: ReadonlyArray<TResult>,
+  ): {
+    values: Array<TResult extends OkResult<infer TOkValue> ? TOkValue : never>;
+    errors: Array<TResult extends ErrorResult<infer TErrorDetails> ? TErrorDetails : never>;
+  } {
+    type InferredOkValues = TResult extends OkResult<infer TOkValue> ? TOkValue : never;
+    type InferredErrorValues = TResult extends ErrorResult<infer TErrorDetails> ? TErrorDetails : never;
+
+    const values: InferredOkValues[] = [];
+    const errors: InferredErrorValues[] = [];
+
+    for (const result of results) {
+      if (result.isOk) {
+        values.push((result as Extract<TResult, OkResult<unknown>>).value as InferredOkValues);
+      } else {
+        errors.push((result as Extract<TResult, ErrorResult<AbstractErrorResultDetails>>).errorDetails as InferredErrorValues);
+      }
+    }
+
+    return { values, errors };
+  }
+
+  /**
    * Creates a Result Pattern ErrorResult with ApiErrorResultDetails (does not log).
    */
   static apiErrorNoLog(options: ApiErrorResultFactoryOptionsWithoutLogging, errorDetails: StandardApiErrorResponse): ErrorResult<ApiErrorResultDetails> {

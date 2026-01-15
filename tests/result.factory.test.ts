@@ -223,6 +223,31 @@ describe('ResultFactory - all/sequence', () => {
   });
 });
 
+describe('Result - partition', () => {
+  test('splits ok values from error details and preserves order', () => {
+    const results = [
+      ResultFactory.ok(1),
+      ResultFactory.userError({ context, log: false }, 'UE', 'nope'),
+      ResultFactory.ok(2),
+      ResultFactory.technicalError({ context, log: false }, 'TE', 'boom'),
+      ResultFactory.ok('done')
+    ];
+
+    const { values, errors } = ResultFactory.partition(results);
+
+    assert.deepEqual(values, [1, 2, 'done']);
+    assert.equal(errors.length, 2);
+    assert.ok(errors[0] instanceof UserErrorResultDetails);
+    assert.ok(errors[1] instanceof TechnicalErrorResultDetails);
+  });
+
+  test('returns empty arrays for empty input', () => {
+    const { values, errors } = ResultFactory.partition([]);
+    assert.deepEqual(values, []);
+    assert.deepEqual(errors, []);
+  });
+});
+
 describe('ResultFactory - tryCatchDefault', () => {
   test('returns success when function does not throw', () => {
     const r = ResultFactory.tryCatchDefault({ context }, () => 42);
