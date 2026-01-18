@@ -41,6 +41,12 @@ export type AnyAsyncFunction<TReturn = any> = (
 ) => Promise<TReturn>;
 
 /**
+ * Type alias for values that can be returned either synchronously or asynchronously.
+ * NOTE: in JS/TS `await` works on both plain values and promises.
+ */
+export type MaybePromise<T> = T | Promise<T>;
+
+/**
  * Interface that specifies a Discriminant Tag on a class for use in a Discriminated Union.
  */
 export interface Discriminated<TDiscriminantTag extends PropertyKey> {

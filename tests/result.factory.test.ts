@@ -172,12 +172,30 @@ describe('ResultFactory - all/sequence', () => {
     const r = ResultFactory.all([
       ResultFactory.ok(1),
       ResultFactory.ok(2),
-      ResultFactory.ok(3),
+      // ResultFactory.technicalError({ context, correlationId, errorInstanceId }, TestErrorCode.Technical, 'error'),
+      // ResultFactory.assertionFailedError({ context, correlationId, errorInstanceId }, TestErrorCode.AssertionFailed, 'error'),
+      ResultFactory.ok('done'),
     ]);
 
     assert.equal(r.isOk, true);
     r.foldNoCatch(
-      (values) => assert.deepEqual(values, [1, 2, 3]),
+      (values) => assert.deepEqual(values, [1, 2, 'done']),
+      () => assert.fail('should be success'),
+    );
+  });
+
+  test('allAsync returns OkResult of array when all results are ok', async () => {
+    const r = await ResultFactory.allAsync([
+      Promise.resolve(ResultFactory.ok(1)),
+      Promise.resolve(ResultFactory.ok(2)),
+      // Promise.resolve(ResultFactory.technicalError({ context, correlationId, errorInstanceId }, TestErrorCode.Technical, 'error')),
+      // Promise.resolve(ResultFactory.assertionFailedError({ context, correlationId, errorInstanceId }, TestErrorCode.AssertionFailed, 'error')),
+      Promise.resolve(ResultFactory.ok('done')),
+    ]);
+
+    assert.equal(r.isOk, true);
+    r.foldNoCatch(
+      (values) => assert.deepEqual(values, [1, 2, 'done']),
       () => assert.fail('should be success'),
     );
   });
@@ -186,20 +204,50 @@ describe('ResultFactory - all/sequence', () => {
     function* results() {
       yield ResultFactory.ok(1);
       yield ResultFactory.ok(2);
-      yield ResultFactory.ok(3);
+      // yield ResultFactory.technicalError({ context, correlationId, errorInstanceId }, TestErrorCode.Technical, 'error');
+      // yield ResultFactory.assertionFailedError({ context, correlationId, errorInstanceId }, TestErrorCode.AssertionFailed, 'error');
+      yield ResultFactory.ok('done');
     }
 
     const r = ResultFactory.all(results());
 
     assert.equal(r.isOk, true);
     r.foldNoCatch(
-      (values) => assert.deepEqual(values, [1, 2, 3]),
+      (values) => assert.deepEqual(values, [1, 2, 'done']),
+      () => assert.fail('should be success'),
+    );
+  });
+
+  test('allAsync accepts a generator (success path)', async () => {
+    function* results() {
+      yield Promise.resolve(ResultFactory.ok(1));
+      yield Promise.resolve(ResultFactory.ok(2));
+      // yield Promise.resolve(ResultFactory.technicalError({ context, correlationId, errorInstanceId }, TestErrorCode.Technical, 'error'));
+      // yield Promise.resolve(ResultFactory.assertionFailedError({ context, correlationId, errorInstanceId }, TestErrorCode.AssertionFailed, 'error'));
+      yield Promise.resolve(ResultFactory.ok('done'));
+    }
+
+    const r = await ResultFactory.allAsync(results());
+
+    assert.equal(r.isOk, true);
+    r.foldNoCatch(
+      (values) => assert.deepEqual(values, [1, 2, 'done']),
       () => assert.fail('should be success'),
     );
   });
 
   test('all returns OkResult of empty array for empty iterable', () => {
-    const r = ResultFactory.all<number, TechnicalErrorResultDetails>([]);
+    const r = ResultFactory.all([]);
+
+    assert.equal(r.isOk, true);
+    r.foldNoCatch(
+      (values) => assert.deepEqual(values, []),
+      () => assert.fail('should be success'),
+    );
+  });
+
+  test('allAsync returns OkResult of empty array for empty iterable', async () => {
+    const r = await ResultFactory.allAsync([]);
 
     assert.equal(r.isOk, true);
     r.foldNoCatch(
@@ -218,6 +266,20 @@ describe('ResultFactory - all/sequence', () => {
     }
 
     const r = ResultFactory.all(results());
+    assert.equal(r.isError, true);
+    assert.equal(r, err);
+  });
+
+  test('allAsync short-circuits on first error and does not over-iterate', async () => {
+    const err = ResultFactory.userError({ context, correlationId, errorInstanceId, log: false }, 'UE', 'nope');
+
+    function* results() {
+      yield Promise.resolve(ResultFactory.ok(1));
+      yield Promise.resolve(err);
+      throw new Error('should not iterate past first error');
+    }
+
+    const r = await ResultFactory.allAsync(results());
     assert.equal(r.isError, true);
     assert.equal(r, err);
   });
@@ -241,8 +303,37 @@ describe('Result - partition', () => {
     assert.ok(errors[1] instanceof TechnicalErrorResultDetails);
   });
 
+  test('partitionAsync splits ok values from error details and preserves order', async () => {
+    const results = [
+      ResultFactory.ok(1),
+      ResultFactory.userError({ context, log: false }, 'UE', 'nope'),
+      ResultFactory.ok(2),
+      ResultFactory.technicalError({ context, log: false }, 'TE', 'boom'),
+      ResultFactory.ok('done')
+    ];
+
+    const { values, errors } = await ResultFactory.partitionAsync([
+      Promise.resolve(ResultFactory.ok(1)),
+      Promise.resolve(ResultFactory.userError({ context, log: false }, 'UE', 'nope')),
+      Promise.resolve(ResultFactory.ok(2)),
+      Promise.resolve(ResultFactory.technicalError({ context, log: false }, 'TE', 'boom')),
+      Promise.resolve(ResultFactory.ok('done')),
+    ]);
+
+    assert.deepEqual(values, [1, 2, 'done']);
+    assert.equal(errors.length, 2);
+    assert.ok(errors[0] instanceof UserErrorResultDetails);
+    assert.ok(errors[1] instanceof TechnicalErrorResultDetails);
+  });
+
   test('returns empty arrays for empty input', () => {
     const { values, errors } = ResultFactory.partition([]);
+    assert.deepEqual(values, []);
+    assert.deepEqual(errors, []);
+  });
+
+  test('partitionAsync returns empty arrays for empty input', async () => {
+    const { values, errors } = await ResultFactory.partitionAsync([]);
     assert.deepEqual(values, []);
     assert.deepEqual(errors, []);
   });

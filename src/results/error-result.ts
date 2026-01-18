@@ -1,8 +1,12 @@
 // Types
 import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
+import type { MaybePromise } from '../objects/object.types';
+import type { StandardLogPropertiesCore } from '../logging/logging.types';
+
+// Results
 import { Result, type AllErrorResultDetails, type ErrorResultFactory, type MatchCatchDefaultHandlers, type MatchCatchHandlers, type MatchHandlers, type ResultOperations } from './result.types';
 import { ResultDiscriminantTags } from './result.values';
-import type { StandardLogPropertiesCore } from '../logging/logging.types';
+import { ResultPromise } from './result-promise';
 
 // Error Result Details discriminants
 import { ErrorResultDetailsDiscriminantTags } from './error-result-details.types';
@@ -155,30 +159,6 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
-   * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
-   * If this is an error result, this is a no-op.
-   *
-   * @param _onOk The callback to call if the result is an ok result.
-   * @returns the original result instance (for fluent chaining).
-   */
-  tap(_onOk: (value: never) => void): this {
-    void _onOk;
-    return this;
-  }
-
-  /**
-   * Runs a side-effect on the error details if this is an error result, without transforming the error.
-   * If this is an ok result, this is a no-op.
-   *
-   * @param onError The callback to call if the result is an error result.
-   * @returns the original result instance (for fluent chaining).
-   */
-  tapError(onError: (errorDetails: TErrorDetails) => void): this {
-    onError(this.errorDetails);
-    return this;
-  }
-
-  /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param onOk The callback to call if the result is an ok result.
    *             If the callback throws an error, it is NOT caught, so it will be propagated.
@@ -199,6 +179,19 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
+   * An async version of `foldNoCatch`.
+   *
+   * @returns a promise for the result of the callback if the result is an ok result, or the result of the error callback if the result is an error result.
+   */
+  async foldNoCatchAsync<TNextOkValue, TErrorReturn>(
+    _onOk: (value: never) => MaybePromise<TNextOkValue>,
+    onError: (error: TErrorDetails) => MaybePromise<TErrorReturn>,
+  ): Promise<TNextOkValue | TErrorReturn> {
+    void _onOk;
+    return await onError(this.errorDetails);
+  }
+
+  /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param logProperties The log properties to use for logging if the onOk callback throws an error. 
    * @param onOk The callback to call if the result is an ok result.
@@ -213,6 +206,20 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
       void _onOk;
       return onError(this.errorDetails);
     }
+
+  /**
+   * An async version of `foldCatchDefault`.
+   *
+   * If the onOk callback throws or rejects, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   */
+  async foldCatchDefaultAsync<TNextOkValue, TErrorReturn>(
+    _logProperties: StandardLogPropertiesCore,
+    _onOk: (value: never) => MaybePromise<TNextOkValue>,
+    onError: (error: TErrorDetails) => MaybePromise<TErrorReturn>): Promise<TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn> {
+    void _logProperties;
+    void _onOk;
+    return await onError(this.errorDetails);
+  }
 
   /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
@@ -233,6 +240,20 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
       void _onOk;
       void _onOkErrorResultFactory;
       return onError(this.errorDetails);
+  }
+
+  /**
+   * An async version of `foldCatch`.
+   *
+   * If the onOk callback throws or rejects, it is caught and the value returned from the onOkErrorResultFactory is returned.
+   */
+  async foldCatchAsync<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
+    _onOk: (value: never) => MaybePromise<TNextOkValue>,
+    _onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
+    onError: (error: TErrorDetails) => MaybePromise<TOnErrorReturn>): Promise<TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn> {
+    void _onOk;
+    void _onOkErrorResultFactory;
+    return await onError(this.errorDetails);
   }
 
   private _dispatchStandardErrorHandlers<TErrorReturn>(handlers: {
@@ -286,6 +307,19 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
+   * An async version of `matchNoCatch`.
+   */
+  matchNoCatchAsync<TNextOkValue, TErrorReturn>(
+    handlers: MatchHandlers<never, TErrorDetails, MaybePromise<TNextOkValue>, TErrorReturn>
+  ): Promise<TNextOkValue | TErrorReturn> {
+    const routed = this._dispatchStandardErrorHandlers<TErrorReturn>(handlers);
+    if (routed !== ErrorResult._NOT_ROUTED) {
+      return Promise.resolve(routed);
+    }
+    return Promise.resolve(handlers.error(this.errorDetails));
+  }
+
+  /**
    * A named-parameter alternative to `foldCatchDefault`.
    * @param logProperties The log properties to use for logging if the handlers.ok callback throws an error.
    * @param handlers.ok The callback to call if the result is an ok result.
@@ -304,6 +338,21 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
+   * An async version of `matchCatchDefault`.
+   */
+  async matchCatchDefaultAsync<TNextOkValue, TErrorReturn>(
+    _logProperties: StandardLogPropertiesCore,
+    handlers: MatchCatchDefaultHandlers<never, TErrorDetails, MaybePromise<TNextOkValue>, TErrorReturn>,
+  ): Promise<TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn> {
+    void _logProperties;
+    const routed = this._dispatchStandardErrorHandlers<TErrorReturn>(handlers);
+    if (routed !== ErrorResult._NOT_ROUTED) {
+      return routed;
+    }
+    return await handlers.error(this.errorDetails);
+  }
+
+  /**
    * A named-parameter alternative to `foldCatch`.
    */
   matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
@@ -317,6 +366,70 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
+   * An async version of `matchCatch`.
+   */
+  async matchCatchAsync<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
+    handlers: MatchCatchHandlers<never, TErrorDetails, MaybePromise<TNextOkValue>, TNextErrorDetails, TOnErrorReturn>
+  ): Promise<TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn> {
+    const routed = this._dispatchStandardErrorHandlers<TOnErrorReturn>(handlers);
+    if (routed !== ErrorResult._NOT_ROUTED) {
+      return routed;
+    }
+    return await handlers.error(this.errorDetails);
+  }
+
+
+  /**
+   * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
+   * If this is an error result, this is a no-op.
+   *
+   * @param _onOk The callback to call if the result is an ok result.
+   * @returns the original result instance (for fluent chaining).
+   */
+  tap(_onOk: (value: never) => void): this {
+    void _onOk;
+    return this;
+  }
+
+  /**
+   * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
+   * If this is an error result, this is a no-op.
+   *
+   * @param _onOk The callback to call if the result is an ok result.
+   * @returns a `ResultPromise` resolving to the original result instance (for fluent chaining).
+   */
+  tapAsync(_onOk: (value: never) => MaybePromise<void>): ResultPromise<never, TErrorDetails> {
+    void _onOk;
+    return ResultPromise.fromPromise(Promise.resolve(this));
+  }
+
+  /**
+   * Runs a side-effect on the error details if this is an error result, without transforming the error.
+   * If this is an ok result, this is a no-op.
+   *
+   * @param onError The callback to call if the result is an error result.
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapError(onError: (errorDetails: TErrorDetails) => void): this {
+    onError(this.errorDetails);
+    return this;
+  }
+
+  /**
+   * Runs a side-effect on the error details if this is an error result, without transforming the error.
+   * If this is an ok result, this is a no-op.
+   *
+   * @param onError The callback to call if the result is an error result.
+   * @returns a `ResultPromise` resolving to the original result instance (for fluent chaining).
+   */
+  tapErrorAsync(onError: (errorDetails: TErrorDetails) => MaybePromise<void>): ResultPromise<never, TErrorDetails> {
+    return ResultPromise.fromPromise((async () => {
+      await onError(this.errorDetails);
+      return this;
+    })());
+  }
+
+  /**
    * Map to transform the ok value of the result, leaving errors unchanged.
    * NOTE: In an ok result, the implementation always calls the given function.
    *       If an error is thrown in the given function, it is NOT caught, so it will be propagated.
@@ -325,7 +438,15 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   mapNoCatch<TNextOkValue>(_onOk: (value: never) => TNextOkValue): ErrorResult<TErrorDetails>;
   mapNoCatch<TNextOkValue>(_onOk: (value: never) => TNextOkValue): Result<TNextOkValue, TErrorDetails> {
     void _onOk;
-    return this as unknown as Result<TNextOkValue, TErrorDetails>;
+    return this;
+  }
+
+  /**
+   * An async version of `mapNoCatch`.
+   */
+  mapNoCatchAsync<TNextOkValue>(_onOk: (value: never) => MaybePromise<TNextOkValue>): ResultPromise<Awaited<TNextOkValue>, TErrorDetails> {
+    void _onOk;
+    return ResultPromise.fromPromise(Promise.resolve(this));
   }
 
   /**
@@ -338,7 +459,19 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   mapCatchDefault<TNextOkValue>(_logProperties: StandardLogPropertiesCore, _onOk: (value: never) => TNextOkValue): Result<TNextOkValue, TErrorDetails | TechnicalErrorResultDetails> {
     void _logProperties;
     void _onOk;
-    return this as unknown as Result<TNextOkValue, TErrorDetails>;
+    return this;
+  }
+
+  /**
+   * An async version of `mapCatchDefault`.
+   */
+  mapCatchDefaultAsync<TNextOkValue>(
+    _logProperties: StandardLogPropertiesCore,
+    _onOk: (value: never) => MaybePromise<TNextOkValue>
+  ): ResultPromise<Awaited<TNextOkValue>, TErrorDetails | TechnicalErrorResultDetails> {
+    void _logProperties;
+    void _onOk;
+    return ResultPromise.fromPromise(Promise.resolve(this));
   }
 
   /**
@@ -362,7 +495,19 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   ): Result<TNextOkValue, TNextErrorDetails | TErrorDetails> {
     void _onOk;
     void _errorResultFactory;
-    return this as unknown as Result<TNextOkValue, TErrorDetails>;
+    return this;
+  }
+
+  /**
+   * An async version of `mapCatch`.
+   */
+  mapCatchAsync<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+    _onOk: (value: never) => MaybePromise<TNextOkValue>,
+    _errorResultFactory: ErrorResultFactory<TNextErrorDetails>,
+  ): ResultPromise<Awaited<TNextOkValue>, TNextErrorDetails | TErrorDetails> {
+    void _onOk;
+    void _errorResultFactory;
+    return ResultPromise.fromPromise(Promise.resolve(this));
   }
 
   /**
@@ -376,6 +521,17 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
+   * An async version of `mapError`.
+   */
+  mapErrorAsync<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => MaybePromise<TNextErrorDetails>
+  ): ResultPromise<never, TNextErrorDetails> {
+    return ResultPromise.fromPromise((async () => {
+      return new ErrorResult(await onError(this.errorDetails));
+    })());
+  }
+
+  /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.
    * NOTE: In an ok result, the implementation always calls the given function.
    *       If an error is thrown in the given function, it is NOT caught, so it will be propagated.
@@ -386,6 +542,16 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   ): Result<TNextOkValue, TNextErrorDetails> {
     void _onOk;
     return this as unknown as Result<TNextOkValue, TNextErrorDetails>;
+  }
+
+  /**
+   * An async version of `andThenNoCatch`.
+   */
+  andThenNoCatchAsync<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+    _onOk: (value: never) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>
+  ): ResultPromise<TNextOkValue, TNextErrorDetails> {
+    void _onOk;
+    return ResultPromise.fromPromise(Promise.resolve(this as unknown as Result<TNextOkValue, TNextErrorDetails>));
   }
 
   /**
@@ -404,6 +570,18 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
+   * An async version of `andThenCatchDefault`.
+   */
+  andThenCatchDefaultAsync<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+    _logProperties: StandardLogPropertiesCore,
+    _onOk: (value: never) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+  ): ResultPromise<TNextOkValue, TNextErrorDetails | TechnicalErrorResultDetails> {
+    void _logProperties;
+    void _onOk;
+    return ResultPromise.fromPromise(Promise.resolve(this as unknown as Result<TNextOkValue, TNextErrorDetails | TechnicalErrorResultDetails>));
+  }
+
+  /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.
    * NOTE: In an ok result, the implementation always calls the given function.
    *       If an error is thrown in the given function, it is caught and the value from the given error result factory is returned.
@@ -419,6 +597,18 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
+   * An async version of `andThenCatch`.
+   */
+  andThenCatchAsync<TNextOkValue, TNextOkErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+    _onOk: (value: never) => MaybePromise<Result<TNextOkValue, TNextOkErrorDetails>>,
+    _errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
+  ): ResultPromise<TNextOkValue, TNextOkErrorDetails | TErrorResultFactoryErrorDetails | TErrorDetails> {
+    void _onOk;
+    void _errorResultFactory;
+    return ResultPromise.fromPromise(Promise.resolve(this as unknown as Result<TNextOkValue, TNextOkErrorDetails | TErrorResultFactoryErrorDetails | TErrorDetails>));
+  }
+
+  /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.
    * This transforms an error result to a new result instance (success or error).
    * This can be used to perform compensation actions when an error result is encountered.
@@ -430,6 +620,15 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     onError: (errorDetails: TErrorDetails) => Result<TNextOkValue, TNextErrorDetails>,
   ): Result<TNextOkValue, TNextErrorDetails> {
     return onError(this.errorDetails);
+  }
+
+  /**
+   * An async version of `orElseNoCatch`.
+   */
+  orElseNoCatchAsync<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+  ): ResultPromise<TNextOkValue, TNextErrorDetails> {
+    return ResultPromise.fromPromise(Promise.resolve(onError(this.errorDetails)) as Promise<Result<TNextOkValue, TNextErrorDetails>>);
   }
 
   /**
@@ -452,6 +651,22 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
   }
 
   /**
+   * An async version of `orElseCatchDefault`.
+   */
+  orElseCatchDefaultAsync<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+    logProperties: StandardLogPropertiesCore,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+  ): ResultPromise<TNextOkValue, TNextErrorDetails | TechnicalErrorResultDetails> {
+    return ResultPromise.fromPromise((async () => {
+      try {
+        return await onError(this.errorDetails);
+      } catch (err) {
+        return Result.technicalError(logProperties, 'UNEXPECTED', err) as unknown as Result<TNextOkValue, TNextErrorDetails | TechnicalErrorResultDetails>;
+      }
+    })());
+  }
+
+  /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.
    * This transforms an error result to a new result instance (success or error).
    * This can be used to perform compensation actions when an error result is encountered.
@@ -468,5 +683,21 @@ export class ErrorResult<TErrorDetails extends AbstractErrorResultDetails> exten
     } catch (err) {
       return errorResultFactory(err);
     }
+  }
+
+  /**
+   * An async version of `orElseCatch`.
+   */
+  orElseCatchAsync<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+    errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
+  ): ResultPromise<TNextOkValue, TNextErrorDetails | TErrorResultFactoryErrorDetails> {
+    return ResultPromise.fromPromise((async () => {
+      try {
+        return await onError(this.errorDetails);
+      } catch (err) {
+        return errorResultFactory(err) as unknown as Result<TNextOkValue, TNextErrorDetails | TErrorResultFactoryErrorDetails>;
+      }
+    })());
   }
 }

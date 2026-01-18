@@ -1,5 +1,5 @@
 import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
-import type { ApiErrorResultFactoryOptions, ApiErrorResultFactoryOptionsWithoutLogging, AsyncResult, DefaultErrorResultFactoryOptions, ErrorCode, ErrorResultDetailsConstructorOptions, ErrorResultFactory } from './result.types';
+import type { AllErrorResultDetails, ApiErrorResultFactoryOptions, ApiErrorResultFactoryOptionsWithoutLogging, AsyncResult, DefaultErrorResultFactoryOptions, ErrorCode, ErrorResultDetailsConstructorOptions, ErrorResultFactory, InferredErrorDetails, InferredOkValue } from './result.types';
 import type { AnyAsyncFunction, AnyFunction, NotError } from '../objects/object.types';
 import type { Result } from './result.types';
 import type { StandardApiErrorResponse } from '../apis/api.types';
@@ -56,7 +56,7 @@ export abstract class ResultFactory {
 
     return new OkResult<TOkValue>(okValue);
   }
-
+    
   /**
    * Combines multiple `Result`s into a single `Result`. Also known as "sequence".
    * Converts an iterable of `Result<TOkValue, TErrorDetails>` into a single `Result<TOkValue[], TErrorDetails>`.
@@ -67,15 +67,46 @@ export abstract class ResultFactory {
    * NOTE: The input is an `Iterable`, so this works with generators and will not iterate past
    *       the first error.
    */
-  static all<TOkValue, TErrorDetails extends AbstractErrorResultDetails>(
-    results: Iterable<Result<TOkValue, TErrorDetails>>
-  ): Result<TOkValue[], TErrorDetails> {
-    const okValues: TOkValue[] = [];
+  static all<TResult extends Result<any, AbstractErrorResultDetails>>(
+    results: Iterable<TResult>
+  ): Result<InferredOkValue<TResult>[], InferredErrorDetails<TResult>> {
+    type TInferredOkValue = InferredOkValue<TResult>;
+    type TInferredErrorDetails = InferredErrorDetails<TResult>;
+    const okValues: TInferredOkValue[] = [];
     for (const result of results) {
       if (result.isError) {
-        return result as ErrorResult<TErrorDetails>;
+        return result as ErrorResult<TInferredErrorDetails>;
       }
-      okValues.push((result as OkResult<TOkValue>).value);
+      okValues.push(result.value);
+    }
+    return this.ok(okValues);
+  }
+
+  /**
+   * An async version of `all`.
+   *
+   * Combines multiple `AsyncResult`s into a single `AsyncResult`. Also known as "sequence".
+   * Converts an iterable of `AsyncResult<TOkValue, TErrorDetails>` into a single `AsyncResult<TOkValue[], TErrorDetails>`.
+   *
+   * If every input result is ok, returns an ok result containing an array of all ok values.
+   * If any input result is an error, returns the first error result (short-circuits).
+   *
+   * NOTE: The input is an `Iterable`, so this works with generators and will not iterate past
+   *       the first error.
+   */
+  static async allAsync<TAsyncResult extends AsyncResult<any, AbstractErrorResultDetails>>(
+    resultPromises: Iterable<TAsyncResult>
+  ): AsyncResult<InferredOkValue<Awaited<TAsyncResult>>[], InferredErrorDetails<Awaited<TAsyncResult>>> {
+    type TInferredOkValue = InferredOkValue<Awaited<TAsyncResult>>;
+    type TInferredErrorDetails = InferredErrorDetails<Awaited<TAsyncResult>>;
+
+    const okValues: TInferredOkValue[] = [];
+    for (const resultPromise of resultPromises) {
+      const result = await resultPromise;
+      if (result.isError) {
+        return result as ErrorResult<TInferredErrorDetails>;
+      }
+      okValues.push(result.value);
     }
     return this.ok(okValues);
   }
@@ -94,23 +125,49 @@ export abstract class ResultFactory {
    * // errors === [UserErrorResultDetails]
    * ```
    */
-  static partition<TResult extends OkResult<unknown> | ErrorResult<AbstractErrorResultDetails>>(
-    results: ReadonlyArray<TResult>,
+  static partition<TResult extends Result<any, AbstractErrorResultDetails>>(
+    results: Iterable<TResult>
   ): {
-    values: Array<TResult extends OkResult<infer TOkValue> ? TOkValue : never>;
-    errors: Array<TResult extends ErrorResult<infer TErrorDetails> ? TErrorDetails : never>;
+    values: Array<InferredOkValue<TResult>>;
+    errors: Array<InferredErrorDetails<TResult>>;
   } {
-    type InferredOkValues = TResult extends OkResult<infer TOkValue> ? TOkValue : never;
-    type InferredErrorValues = TResult extends ErrorResult<infer TErrorDetails> ? TErrorDetails : never;
-
-    const values: InferredOkValues[] = [];
-    const errors: InferredErrorValues[] = [];
+    const values: InferredOkValue<TResult>[] = [];
+    const errors: InferredErrorDetails<TResult>[] = [];
 
     for (const result of results) {
       if (result.isOk) {
-        values.push((result as Extract<TResult, OkResult<unknown>>).value as InferredOkValues);
+        values.push(result.value);
       } else {
-        errors.push((result as Extract<TResult, ErrorResult<AbstractErrorResultDetails>>).errorDetails as InferredErrorValues);
+        errors.push((result as ErrorResult<InferredErrorDetails<TResult>>).errorDetails);
+      }
+    }
+
+    return { values, errors };
+  }
+
+  /**
+   * An async version of `partition`.
+   *
+   * Partitions an array of async results into ok values and error details.
+   *
+   * @returns an object with `values` and `errors` arrays.
+   *          Ordering is preserved within each partition.
+   */
+  static async partitionAsync<TAsyncResult extends AsyncResult<any, AbstractErrorResultDetails>>(
+    results: ReadonlyArray<TAsyncResult>,
+  ): Promise<{
+    values: Array<InferredOkValue<Awaited<TAsyncResult>>>;
+    errors: Array<InferredErrorDetails<Awaited<TAsyncResult>>>;
+  }> {
+    const values: InferredOkValue<Awaited<TAsyncResult>>[] = [];
+    const errors: InferredErrorDetails<Awaited<TAsyncResult>>[] = [];
+
+    for (const resultPromise of results) {
+      const result = await resultPromise;
+      if (result.isOk) {
+        values.push(result.value);
+      } else {
+        errors.push((result as ErrorResult<InferredErrorDetails<Awaited<TAsyncResult>>>).errorDetails);
       }
     }
 

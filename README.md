@@ -12,6 +12,7 @@ The core types are:
 
 - **`Result<TOk, TErrorDetails>`**
 - **`AsyncResult<TOk, TErrorDetails>`** (alias for `Promise<Result<...>>`)
+- **`ResultPromise<TOk, TErrorDetails>`** (a `Promise` subclass that resolves to a `Result<...>` and supports fluent chaining)
 
 The concrete runtime classes are:
 
@@ -24,6 +25,7 @@ The examples below import directly from `src` (since this template is not publis
 
 ```ts
 import { Result, AsyncResult } from "./src/results/result.types";
+import { ResultPromise } from "./src/results/result-promise";
 ```
 
 ## Creating Results (Result)
@@ -228,10 +230,12 @@ const fromTryCatch = tryCatch(
   () => 10 / 2,
   (err) => technicalError(logProperties, MyErrorCodes.ParseFailed, err),
 );
+
 const fromTryCatchAsync = await tryCatchAsync(
   async () => 10 / 2,
   (err) => technicalError(logProperties, MyErrorCode.LoadFailed, err),
 );
+
 const fromUnknown = fromErrorObject(logProperties, new Error("boom"));
 
 const apiErrorNoLogging = apiErrorNoLog(logProperties, {
@@ -249,6 +253,8 @@ const apiErrorWithLogging = apiError({ ...logProperties, log: true, errorCode: M
 
 All operations below are available on both `OkResult` and `ErrorResult` via the `ResultOperations` interface.
 
+Async variants (methods suffixed with `Async`, like `mapNoCatchAsync`) are defined on a separate `AsyncResultOperations` interface and are also implemented by `OkResult` and `ErrorResult`.
+
 ### `foldNoCatch(onOk, onError)`
 
 ```ts
@@ -261,7 +267,6 @@ function handle(result: Result<number>) {
   );
 }
 ```
-
 
 ### `foldCatchDefault(logProperties, onOk, onError)`
 
@@ -747,3 +752,132 @@ async function loadUser(id: string): AsyncResult<{ id: string }> {
     return user;
   });
 }
+```
+
+## Async operations on a Result
+
+Async variants of the `ResultOperations` methods are available on both `OkResult` and `ErrorResult`.
+All async variants are named with the `Async` suffix (for example `foldNoCatchAsync`).
+
+### Async match / fold
+
+```ts
+import { Result } from "./src/results/result.types";
+import type { StandardLogProperties } from "./src/logging/logging.types";
+
+const logProperties: StandardLogProperties = {
+  context: ["example"],
+};
+
+const r = Result.ok(42);
+
+const folded = await r.foldNoCatchAsync(
+  async (value) => value + 1,
+  async () => 0,
+);
+
+const matched = await r.matchNoCatchAsync({
+  ok: async (value) => value + 1,
+  error: async () => 0,
+});
+
+const matchedWithDefaultCatch = await r.matchCatchDefaultAsync(logProperties, {
+  ok: async () => {
+    throw new Error("boom");
+  },
+  error: async () => 0,
+});
+```
+
+### Async transforms and chaining
+
+Async Result operations (for example `mapNoCatchAsync`, `andThenNoCatchAsync`, etc.) return a `ResultPromise`.
+This means you can chain async Result operations without using `.then(...)`.
+
+`ResultPromise` also includes fluent helpers for most of the sync operations (like `tap`, `tapError`, `mapCatchDefault`, `andThenCatchDefault`, `orElseCatchDefault`, etc.), so you can keep chaining even after you enter async mode.
+
+#### Sync-only chaining
+
+```ts
+import { Result } from "./src/results/result.types";
+
+const out = Result.ok("41")
+  .mapNoCatch((s) => Number.parseInt(s, 10))
+  .andThenNoCatch((n) => (n > 0 ? Result.ok(n) : Result.userError({ context: ["validate"], log: false }, "Invalid", "Must be > 0")))
+  .mapNoCatch((n) => n + 1);
+```
+
+#### Async-only chaining
+
+```ts
+import { Result } from "./src/results/result.types";
+
+const out = await Result.ok(1)
+  .mapNoCatchAsync(async (n) => n + 1)
+  .andThenNoCatchAsync(async (n) => Result.ok(n + 1))
+  .mapNoCatchAsync(async (n) => n + 1);
+```
+
+#### Mixed sync and async chaining
+
+```ts
+import { Result } from "./src/results/result.types";
+
+const r1 = Result.ok(1).mapNoCatch((n) => n + 1);
+const r2 = await r1.andThenNoCatchAsync(async (n) => Result.ok(n * 2));
+const r3 = r2.mapNoCatch((n) => n + 1);
+```
+
+#### More fluent chaining on `ResultPromise`
+
+```ts
+import { Result } from "./src/results/result.types";
+import type { StandardLogProperties } from "./src/logging/logging.types";
+
+const logProperties: StandardLogProperties = {
+  context: ["example"],
+};
+
+const out = await Result.ok("41")
+  .mapNoCatchAsync(async (s) => s)
+  .tap((s) => {
+    // side-effect on ok value
+    void s;
+  })
+  .mapCatchDefault(logProperties, (s) => Number.parseInt(s, 10))
+  .andThenCatchDefaultAsync(logProperties, async (n) => {
+    if (n <= 0) {
+      return Result.userError({ context: ["validate"], log: false }, "Invalid", "Must be > 0");
+    }
+    return Result.ok(n);
+  })
+  .orElseCatchDefaultAsync(logProperties, async (_error) => {
+    // compensation / recovery path
+    return Result.ok(0);
+  });
+```
+
+### Async factory helpers
+
+`ResultFactory.allAsync` (also available as `Result.allAsync`) combines multiple `AsyncResult`s into a single `AsyncResult`.
+
+```ts
+import { Result } from "./src/results/result.types";
+
+const combined = await Result.allAsync([
+  Promise.resolve(Result.ok(1)),
+  Promise.resolve(Result.ok(2)),
+  Promise.resolve(Result.ok(3)),
+]);
+```
+
+`ResultFactory.partitionAsync` (also available as `Result.partitionAsync`) partitions a list of `AsyncResult`s into ok values and error details.
+
+```ts
+import { Result } from "./src/results/result.types";
+
+const { values, errors } = await Result.partitionAsync([
+  Promise.resolve(Result.ok(1)),
+  Promise.resolve(Result.userError({ context: ["partition"], log: false }, "UE", "nope")),
+  Promise.resolve(Result.ok(2)),
+]);

@@ -177,6 +177,113 @@ class MyService {
       LOG.error(logProperties, matchedValue2.errorDetails.formatErrorResult());
     }
 
+    await someResult.tapAsync(async (ok) => {
+      LOG.success(logProperties, ok.stuff);
+    });
+
+    await someResult.tapErrorAsync(async (error) => {
+      LOG.error(logProperties, error.formatErrorResult());
+    });
+
+    await someResult.foldNoCatchAsync(
+      async (ok) => {
+        LOG.success(logProperties, ok.stuff);
+      },
+      async (error) => {
+        LOG.error(logProperties, error.formatErrorResult());
+      },
+    );
+
+    await someResult.matchNoCatchAsync({
+      ok: async (ok) => {
+        LOG.success(logProperties, ok.stuff);
+      },
+      error: async (error) => {
+        LOG.error(logProperties, error.formatErrorResult());
+      },
+    });
+
+    const mappedAsync = await someResult
+      .mapNoCatchAsync(async (ok) => ({ stuff: ok.stuff.toUpperCase() }));
+
+    const chainedSyncOnly = Result.ok('41')
+      .mapNoCatch((s) => Number.parseInt(s, 10))
+      .andThenNoCatch((n) => this.validatePositive(n))
+      .mapNoCatch((n) => n + 1);
+
+    const chainedAsyncOnly = await Result.ok(1)
+      .mapNoCatchAsync(async (n) => n + 1)
+      .andThenNoCatchAsync(async (n) => Result.ok(n + 1))
+      .mapNoCatchAsync((n) => n + 1)
+      .foldNoCatchAsync(() => 5, () => 6);
+
+    const chainedMixed = await Result.ok(1)
+      .mapNoCatch((n) => n + 1)
+      .andThenNoCatchAsync((n) => Result.ok(n * 2))
+      .mapNoCatchAsync((n) => n + 1);
+
+    const chainedPromiseHelpers = await someResult
+      .mapNoCatchAsync(async (ok) => ok)
+      .tapAsync(async (ok) => {
+        LOG.success(logProperties, ok.stuff);
+      })
+      .mapCatchDefaultAsync(logProperties, (ok) => ({ stuff: ok.stuff.toUpperCase() }))
+      .tapErrorAsync(async (error) => {
+        LOG.error(logProperties, error.formatErrorResult());
+      })
+      .andThenCatchDefaultAsync(logProperties, async (ok) => {
+        return Result.ok(ok);
+      })
+      .orElseCatchDefaultAsync(logProperties, async (error) => {
+        LOG.error(logProperties, error.formatErrorResult());
+        return Result.ok({ stuff: 'recovered' });
+      });
+
+    const chainedPromiseCustomErrorFactory = await Result.ok('41')
+      .mapNoCatchAsync(async (s) => s)
+      .mapCatchAsync(
+        async (s) => Number.parseInt(s, 10),
+        (err) => Result.userError({ ...logProperties, log: false }, 'Invalid', String(err))
+      )
+      .andThenCatchAsync(
+        async (n) => this.validatePositive(n),
+        (err) => Result.userError({ ...logProperties, log: false }, 'Invalid', String(err))
+      )
+      .orElseCatchAsync(
+        async (_error) => Result.ok(0),
+        (err) => Result.technicalError({ ...logProperties, log: true }, 'UNEXPECTED', err)
+      );
+
+    const mappedErrorType = await Result.userError({ ...logProperties, log: false }, 'Invalid', 'nope')
+      .mapErrorAsync(async (error) => {
+        return new ApiErrorResultDetails(
+          {
+            context: logProperties.context,
+            correlationId: logProperties.correlationId,
+            errorCode: error.errorCode,
+          },
+          {
+            type: 'about:blank',
+            title: String(error.errorMessage),
+            status: 400,
+            detail: String(error.errorMessage),
+            instance: String(error.errorInstanceId),
+          }
+        );
+      });
+
+    const combined = await Result.allAsync([
+      Promise.resolve(Result.ok(1)),
+      Promise.resolve(Result.ok(2)),
+      Promise.resolve(Result.ok(3)),
+    ]);
+
+    const partitioned = await Result.partitionAsync([
+      Promise.resolve(Result.ok(1)),
+      Promise.resolve(Result.userError({ context: [...contextPrefix, 'partitionAsync'], log: false }, 'UE', 'nope')),
+      Promise.resolve(Result.ok(2)),
+    ]);
+
     LOG.end(logProperties);
 
     return someResult;
