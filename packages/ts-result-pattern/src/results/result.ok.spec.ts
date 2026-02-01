@@ -1,16 +1,27 @@
 import assert from 'node:assert/strict';
-import { describe, test, mock } from 'node:test';
+import { describe, test, mock, beforeEach, afterEach, type Mock } from 'node:test';
 
 // Results
-import { OkResult } from '../src/results/ok-result';
-import { ErrorResult } from '../src/results/error-result';
+import { OkResult } from './ok-result';
+import { ErrorResult } from './error-result';
+import type { AllErrorResultDetails } from './result.types';
 
 // Error Result Details
-import { TechnicalErrorResultDetails } from '../src/results/error-result-details/technical-error-result-details';
-import { UserErrorResultDetails } from '../src/results/error-result-details/user-error-result-details';
+import { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
+import { UserErrorResultDetails } from './error-result-details/user-error-result-details';
 
 // Factories
-import { ResultFactory } from '../src/results/result.factory';
+import { ResultFactory } from './result-factory';
+
+let errorSpy: Mock<(typeof console)['error']>;
+
+beforeEach(() => {
+  errorSpy = mock.method(console, 'error', () => undefined);
+});
+
+afterEach(() => {
+  mock.restoreAll();
+});
 
 describe('OkResult', () => {
   test('success returns a OkResult with correct discriminants and value', () => {
@@ -25,11 +36,13 @@ describe('OkResult', () => {
     assert.deepEqual(res.value, payload);
   });
 
-  test('tap calls onOk and returns the original instance', () => {
+  const logProperties = { context: ['OkResult'] };
+
+  test('tapNoCatch calls onOk and returns the original instance', () => {
     const res = ResultFactory.ok({ a: 1 });
     const onOk = mock.fn(() => undefined);
 
-    const out = res.tap(onOk);
+    const out = res.tapNoCatch(onOk);
 
     assert.equal(onOk.mock.calls.length, 1);
     const call = onOk.mock.calls[0];
@@ -38,11 +51,11 @@ describe('OkResult', () => {
     assert.equal(out, res);
   });
 
-  test('tapAsync calls onOk and resolves to the original instance', async () => {
+  test('tapNoCatch calls onOk and resolves to the original instance', async () => {
     const res = ResultFactory.ok({ a: 1 });
     const onOk = mock.fn(async () => undefined);
 
-    const out = await res.tapAsync(onOk);
+    const out = await res.tapNoCatch(onOk);
 
     assert.equal(onOk.mock.calls.length, 1);
     const call = onOk.mock.calls[0];
@@ -51,21 +64,155 @@ describe('OkResult', () => {
     assert.equal(out, res);
   });
 
-  test('tapError on ok result does not call onError and returns the original instance', () => {
+  test('tapCatchDefault returns original instance when onOk succeeds', () => {
+    const res = ResultFactory.ok(1);
+    const onOk = mock.fn(() => undefined);
+
+    const out = res.tapCatchDefault(logProperties, onOk);
+
+    assert.equal(onOk.mock.calls.length, 1);
+    assert.equal(out, res);
+  });
+
+  test('tapCatchDefault returns original instance when onOk succeeds asynchronously', async () => {
+    const res = ResultFactory.ok(1);
+    const onOk = mock.fn(async () => undefined);
+
+    const out = await res.tapCatchDefault(logProperties, onOk);
+
+    assert.equal(onOk.mock.calls.length, 1);
+    assert.equal(out, res);
+  });
+
+  test('tapCatchDefault returns TechnicalErrorResult when onOk throws', () => {
+    const res = ResultFactory.ok(1);
+    const out = res.tapCatchDefault(logProperties, () => {
+      throw new Error('boom');
+    });
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+  });
+
+  test('tapCatchDefault returns TechnicalErrorResult when onOk rejects', async () => {
+    const res = ResultFactory.ok(1);
+    const out = await res.tapCatchDefault(logProperties, async () => {
+      throw new Error('boom');
+    });
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+  });
+
+  test('tapCatch returns original instance when onOk succeeds', () => {
+    const res = ResultFactory.ok(1);
+    const onOk = mock.fn(() => undefined);
+    const errorResultFactory = mock.fn(() => ResultFactory.userError({ log: false }, 'UE', 'unreachable'));
+
+    const out = res.tapCatch(onOk, errorResultFactory);
+
+    assert.equal(onOk.mock.calls.length, 1);
+    assert.equal(errorResultFactory.mock.calls.length, 0);
+    assert.equal(out, res);
+  });
+
+  test('tapCatch returns original instance when onOk succeeds asynchronously', async () => {
+    const res = ResultFactory.ok(1);
+    const onOk = mock.fn(async () => undefined);
+    const errorResultFactory = mock.fn(() => ResultFactory.userError({ log: false }, 'UE', 'unreachable'));
+
+    const out = await res.tapCatch(onOk, errorResultFactory);
+
+    assert.equal(onOk.mock.calls.length, 1);
+    assert.equal(errorResultFactory.mock.calls.length, 0);
+    assert.equal(out, res);
+  });
+
+  test('tapCatch returns error from errorResultFactory when onOk throws', () => {
+    const res = ResultFactory.ok(1);
+    const out = res.tapCatch(
+      () => {
+        throw new Error('boom');
+      },
+      () => ResultFactory.userError({ context: ['tapCatch'], log: false }, 'UE', 'handled'),
+    );
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+  });
+
+  test('tapCatch returns error from errorResultFactory when onOk rejects', async () => {
+    const res = ResultFactory.ok(1);
+    const out = await res.tapCatch(
+      async () => {
+        throw new Error('boom');
+      },
+      () => ResultFactory.userError({ context: ['tapCatch'], log: false }, 'UE', 'handled'),
+    );
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+  });
+
+  test('tapErrorCatchDefault on ok result does not call onError and returns the original instance', () => {
     const res = ResultFactory.ok({ a: 1 });
     const onError = mock.fn(() => undefined);
 
-    const out = res.tapError(onError);
+    const out = res.tapErrorCatchDefault(logProperties, onError);
 
     assert.equal(onError.mock.calls.length, 0);
     assert.equal(out, res);
   });
 
-  test('tapErrorAsync on ok result does not call onError and resolves to the original instance', async () => {
+  test('tapErrorCatchDefault on ok result does not call onError and resolves to the original instance', async () => {
     const res = ResultFactory.ok({ a: 1 });
     const onError = mock.fn(async () => undefined);
 
-    const out = await res.tapErrorAsync(onError);
+    const out = await res.tapErrorCatchDefault(logProperties, onError);
+
+    assert.equal(onError.mock.calls.length, 0);
+    assert.equal(out, res);
+  });
+
+  test('tapErrorCatch on ok result does not call onError and returns the original instance', () => {
+    const res = ResultFactory.ok({ a: 1 });
+    const onError = mock.fn(() => undefined);
+    const errorResultFactory = mock.fn(() => ResultFactory.userError({ log: false }, 'UE', 'unreachable'));
+
+    const out = res.tapErrorCatch(onError, errorResultFactory);
+
+    assert.equal(onError.mock.calls.length, 0);
+    assert.equal(errorResultFactory.mock.calls.length, 0);
+    assert.equal(out, res);
+  });
+
+  test('tapErrorCatch on ok result does not call onError and resolves to the original instance', async () => {
+    const res = ResultFactory.ok({ a: 1 });
+    const onError = mock.fn(async () => undefined);
+    const errorResultFactory = mock.fn(() => ResultFactory.userError({ log: false }, 'UE', 'unreachable'));
+
+    const out = await res.tapErrorCatch(onError, errorResultFactory);
+
+    assert.equal(onError.mock.calls.length, 0);
+    assert.equal(errorResultFactory.mock.calls.length, 0);
+    assert.equal(out, res);
+  });
+
+  test('tapErrorNoCatch on ok result does not call onError and returns the original instance', () => {
+    const res = ResultFactory.ok({ a: 1 });
+    const onError = mock.fn(() => undefined);
+
+    const out = res.tapErrorNoCatch(onError);
+
+    assert.equal(onError.mock.calls.length, 0);
+    assert.equal(out, res);
+  });
+
+  test('tapErrorNoCatch on ok result does not call onError and resolves to the original instance', async () => {
+    const res = ResultFactory.ok({ a: 1 });
+    const onError = mock.fn(async () => undefined);
+
+    const out = await res.tapErrorNoCatch(onError);
 
     assert.equal(onError.mock.calls.length, 0);
     assert.equal(out, res);
@@ -81,9 +228,9 @@ describe('OkResult', () => {
     assert.equal(mapped.value, '2');
   });
 
-  test('mapNoCatchAsync returns a OkResult with mapped value', async () => {
+  test('mapNoCatch returns a OkResult with mapped value', async () => {
     const res = ResultFactory.ok({ a: 1 });
-    const mapped = await res.mapNoCatchAsync(async (v) => (v.a + 1).toString());
+    const mapped = await res.mapNoCatch(async (v) => (v.a + 1).toString());
 
     assert.ok(mapped instanceof OkResult);
     assert.equal(mapped.isOk, true);
@@ -98,12 +245,22 @@ describe('OkResult', () => {
     }), Error);
   });
 
-  test('mapNoCatchAsync propagates errors thrown by the mapper function', async () => {
+  test('mapNoCatch propagates errors thrown by the mapper function', async () => {
     const res = ResultFactory.ok(1);
-    await assert.rejects(
-      () => res.mapNoCatchAsync(async () => {
+
+    const mapRes = res.mapCatch(
+      () => {
         throw new Error('boom');
-      }),
+        // void return
+      },
+      () => ResultFactory.userError({ context: ['mapCatch'], log: false }, 'UE', 'handled'),
+    );
+    assert.ok(mapRes.isError);
+
+    await assert.rejects(
+      () => res.mapNoCatch(async () => {
+        throw new Error('boom');
+      }).unwrap(),
       Error,
     );
   });
@@ -116,9 +273,9 @@ describe('OkResult', () => {
     assert.equal(mapped.value, '2');
   });
 
-  test('mapCatchDefaultAsync returns OkResult when mapper succeeds', async () => {
+  test('mapCatchDefault returns OkResult when mapper succeeds', async () => {
     const res = ResultFactory.ok({ a: 1 });
-    const mapped = await res.mapCatchDefaultAsync({ context: ['mapCatchDefaultAsync'] }, async (v) => (v.a + 1).toString());
+    const mapped = await res.mapCatchDefault({ context: ['mapCatchDefault'] }, async (v) => (v.a + 1).toString());
 
     assert.ok(mapped instanceof OkResult);
     assert.equal(mapped.value, '2');
@@ -137,10 +294,10 @@ describe('OkResult', () => {
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
-  test('mapCatchDefaultAsync returns TechnicalErrorResult when mapper throws', async () => {
+  test('mapCatchDefault returns TechnicalErrorResult when mapper throws', async () => {
     const res = ResultFactory.ok(1);
-    const out = await res.mapCatchDefaultAsync(
-      { context: ['mapCatchDefaultAsync'] },
+    const out = await res.mapCatchDefault(
+      { context: ['mapCatchDefault'] },
       async () => {
         throw new Error('boom');
       },
@@ -148,6 +305,18 @@ describe('OkResult', () => {
 
     assert.ok(out instanceof ErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+  });
+
+  test('mapCatchDefault logs when mapper throws', () => {
+    const res = ResultFactory.ok(1);
+    res.mapCatchDefault(
+      { context: ['mapCatchDefault'] },
+      () => {
+        throw new Error('boom');
+      },
+    );
+
+    assert.ok(errorSpy.mock.calls.length > 0);
   });
 
   test('mapCatch returns OkResult when mapper succeeds', () => {
@@ -161,11 +330,11 @@ describe('OkResult', () => {
     assert.equal(mapped.value, '2');
   });
 
-  test('mapCatchAsync returns OkResult when mapper succeeds', async () => {
+  test('mapCatch returns OkResult when mapper succeeds', async () => {
     const res = ResultFactory.ok({ a: 1 });
-    const mapped = await res.mapCatchAsync(
+    const mapped = await res.mapCatch(
       async (v) => (v.a + 1).toString(),
-      () => ResultFactory.userError({ context: ['mapCatchAsync'], log: false }, 'UE', 'unreachable'),
+      () => ResultFactory.userError({ context: ['mapCatch'], log: false }, 'UE', 'unreachable'),
     );
 
     assert.ok(mapped instanceof OkResult);
@@ -185,13 +354,13 @@ describe('OkResult', () => {
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
-  test('mapCatchAsync returns ErrorResult from errorResultFactory when mapper throws', async () => {
+  test('mapCatch returns ErrorResult from errorResultFactory when mapper throws', async () => {
     const res = ResultFactory.ok(1);
-    const out = await res.mapCatchAsync(
+    const out = await res.mapCatch(
       async () => {
         throw new Error('boom');
       },
-      () => ResultFactory.userError({ context: ['mapCatchAsync'], log: false }, 'UE', 'handled'),
+      () => ResultFactory.userError({ context: ['mapCatch'], log: false }, 'UE', 'handled'),
     );
 
     assert.ok(out instanceof ErrorResult);
@@ -208,10 +377,10 @@ describe('OkResult', () => {
     assert.equal(next.value, 2);
   });
 
-  test('andThenNoCatchAsync on success calls the function and returns its result', async () => {
+  test('andThenNoCatch on success calls the function and returns its result', async () => {
     const res = ResultFactory.ok(1);
     const fn = mock.fn(async (n: number) => ResultFactory.ok(n + 1));
-    const next = await res.andThenNoCatchAsync(fn);
+    const next = await res.andThenNoCatch(fn);
 
     assert.equal(fn.mock.calls.length, 1);
     assert.ok(next instanceof OkResult);
@@ -228,10 +397,10 @@ describe('OkResult', () => {
     assert.equal(next.value, 2);
   });
 
-  test('andThenCatchDefaultAsync returns OkResult when function succeeds', async () => {
+  test('andThenCatchDefault returns OkResult when function succeeds', async () => {
     const res = ResultFactory.ok(1);
     const fn = mock.fn(async (n: number) => ResultFactory.ok(n + 1));
-    const next = await res.andThenCatchDefaultAsync({ context: ['andThenCatchDefaultAsync'] }, fn);
+    const next = await res.andThenCatchDefault({ context: ['andThenCatchDefault'] }, fn);
 
     assert.equal(fn.mock.calls.length, 1);
     assert.ok(next instanceof OkResult);
@@ -251,10 +420,10 @@ describe('OkResult', () => {
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
-  test('andThenCatchDefaultAsync returns TechnicalErrorResult when function throws', async () => {
+  test('andThenCatchDefault returns TechnicalErrorResult when function throws', async () => {
     const res = ResultFactory.ok(1);
-    const out = await res.andThenCatchDefaultAsync(
-      { context: ['andThenCatchDefaultAsync'] },
+    const out = await res.andThenCatchDefault(
+      { context: ['andThenCatchDefault'] },
       async () => {
         throw new Error('boom');
       },
@@ -277,12 +446,12 @@ describe('OkResult', () => {
     assert.equal(next.value, 2);
   });
 
-  test('andThenCatchAsync returns OkResult when function succeeds', async () => {
+  test('andThenCatch returns OkResult when function succeeds', async () => {
     const res = ResultFactory.ok(1);
     const fn = mock.fn(async (n: number) => ResultFactory.ok(n + 1));
-    const next = await res.andThenCatchAsync(
+    const next = await res.andThenCatch(
       fn,
-      () => ResultFactory.userError({ context: ['andThenCatchAsync'], log: false }, 'UE', 'unreachable'),
+      () => ResultFactory.userError({ context: ['andThenCatch'], log: false }, 'UE', 'unreachable'),
     );
 
     assert.equal(fn.mock.calls.length, 1);
@@ -303,13 +472,13 @@ describe('OkResult', () => {
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
-  test('andThenCatchAsync returns ErrorResult from errorResultFactory when function throws', async () => {
+  test('andThenCatch returns ErrorResult from errorResultFactory when function throws', async () => {
     const res = ResultFactory.ok(1);
-    const out = await res.andThenCatchAsync(
+    const out = await res.andThenCatch(
       async () => {
         throw new Error('boom');
       },
-      () => ResultFactory.userError({ context: ['andThenCatchAsync'], log: false }, 'UE', 'handled'),
+      () => ResultFactory.userError({ context: ['andThenCatch'], log: false }, 'UE', 'handled'),
     );
 
     assert.ok(out instanceof ErrorResult);
@@ -329,12 +498,12 @@ describe('OkResult', () => {
     assert.equal(out.value, 1);
   });
 
-  test('orElseNoCatchAsync on success returns the original ok result and does not call the function', async () => {
+  test('orElseNoCatch on success returns the original ok result and does not call the function', async () => {
     const res = ResultFactory.ok(1);
     const fn = mock.fn(async () => {
       throw new Error('should not be called');
     });
-    const out = await res.orElseNoCatchAsync(fn);
+    const out = await res.orElseNoCatch(fn);
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, res);
@@ -355,12 +524,12 @@ describe('OkResult', () => {
     assert.equal(out.value, 1);
   });
 
-  test('orElseCatchDefaultAsync on success returns the original ok result and does not call the function', async () => {
+  test('orElseCatchDefault on success returns the original ok result and does not call the function', async () => {
     const res = ResultFactory.ok(1);
     const fn = mock.fn(async () => {
       throw new Error('should not be called');
     });
-    const out = await res.orElseCatchDefaultAsync({ context: ['orElseCatchDefaultAsync'] }, fn);
+    const out = await res.orElseCatchDefault({ context: ['orElseCatchDefault'] }, fn);
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, res);
@@ -384,14 +553,14 @@ describe('OkResult', () => {
     assert.equal(out.value, 1);
   });
 
-  test('orElseCatchAsync on success returns the original ok result and does not call the function', async () => {
+  test('orElseCatch on success returns the original ok result and does not call the function', async () => {
     const res = ResultFactory.ok(1);
     const fn = mock.fn(async () => {
       throw new Error('should not be called');
     });
-    const out = await res.orElseCatchAsync(
+    const out = await res.orElseCatch(
       fn,
-      () => ResultFactory.userError({ context: ['orElseCatchAsync'], log: false }, 'UE', 'unreachable'),
+      () => ResultFactory.userError({ context: ['orElseCatch'], log: false }, 'UE', 'unreachable'),
     );
 
     assert.equal(fn.mock.calls.length, 0);
@@ -400,18 +569,28 @@ describe('OkResult', () => {
     assert.equal(out.value, 1);
   });
 
-  test('mapError on success returns the same ok instance and does not call the mapper', () => {
+  test('mapErrorNoCatch on success returns the same ok instance and does not call the mapper', () => {
     const res = ResultFactory.ok(1);
     const mapper = mock.fn(() => {
       throw new Error('should not be called');
     });
 
-    const out = res.mapError(mapper);
+    const out = res.mapErrorNoCatch(mapper);
 
     assert.equal(mapper.mock.calls.length, 0);
     assert.equal(out, res);
     assert.ok(out instanceof OkResult);
     assert.equal(out.value, 1);
+  });
+
+  test('mapError returns original instance for async mapper', async () => {
+    const res = ResultFactory.ok(1);
+    const mapper = mock.fn(async () => new UserErrorResultDetails({ context: ['x'] }));
+
+    const out = await res.mapErrorNoCatch(mapper);
+
+    assert.equal(mapper.mock.calls.length, 0);
+    assert.equal(out, res);
   });
 
   test('foldNoCatch calls onOk and returns its result', () => {
@@ -425,10 +604,10 @@ describe('OkResult', () => {
     assert.equal(output, 2);
   });
 
-  test('foldNoCatchAsync calls onOk and returns its result', async () => {
+  test('foldNoCatch calls onOk and returns its result', async () => {
     const res = ResultFactory.ok({ a: 1 });
 
-    const output = await res.foldNoCatchAsync(
+    const output = await res.foldNoCatch(
       async (value) => value.a + 1,
       async () => -1,
     );
@@ -446,10 +625,10 @@ describe('OkResult', () => {
     assert.equal(output, 2);
   });
 
-  test('foldCatchDefaultAsync returns ok handler result when ok handler succeeds', async () => {
+  test('foldCatchDefault returns ok handler result when ok handler succeeds', async () => {
     const res = ResultFactory.ok({ a: 1 });
-    const output = await res.foldCatchDefaultAsync(
-      { context: ['foldCatchDefaultAsync'] },
+    const output = await res.foldCatchDefault(
+      { context: ['foldCatchDefault'] },
       async (value) => value.a + 1,
       async () => -1,
     );
@@ -466,11 +645,11 @@ describe('OkResult', () => {
     assert.equal(output, 2);
   });
 
-  test('foldCatchAsync returns ok handler result when ok handler succeeds', async () => {
+  test('foldCatch returns ok handler result when ok handler succeeds', async () => {
     const res = ResultFactory.ok({ a: 1 });
-    const output = await res.foldCatchAsync(
+    const output = await res.foldCatch(
       async (value) => value.a + 1,
-      () => ResultFactory.userError({ context: ['foldCatchAsync'], log: false }, 'UE', 'unreachable'),
+      () => ResultFactory.userError({ context: ['foldCatch'], log: false }, 'UE', 'unreachable'),
       async () => -1,
     );
     assert.equal(output, 2);
@@ -504,11 +683,11 @@ describe('OkResult', () => {
     assert.ok(output.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
-  test('matchCatchDefaultAsync returns TechnicalErrorResult when ok handler throws', async () => {
+  test('matchCatchDefault returns TechnicalErrorResult when ok handler throws', async () => {
     const res = ResultFactory.ok(42);
 
-    const output = await res.matchCatchDefaultAsync(
-      { context: ['matchCatchDefaultAsync'] },
+    const output = await res.matchCatchDefault(
+      { context: ['matchCatchDefault'] },
       {
         ok: async () => {
           throw new Error('boom');
@@ -536,14 +715,14 @@ describe('OkResult', () => {
     assert.ok(output.errorDetails instanceof UserErrorResultDetails);
   });
 
-  test('matchCatchAsync returns ErrorResult from okErrorResultFactory when ok handler throws', async () => {
+  test('matchCatch returns ErrorResult from okErrorResultFactory when ok handler throws', async () => {
     const res = ResultFactory.ok(42);
 
-    const output = await res.matchCatchAsync({
+    const output = await res.matchCatch({
       ok: async () => {
         throw new Error('boom');
       },
-      okErrorResultFactory: (err) => ResultFactory.userError({ context: ['matchCatchAsync'], log: false }, 'UE', String(err)),
+      okErrorResultFactory: (err: unknown) => ResultFactory.userError({ context: ['matchCatch'], log: false }, 'UE', String(err)),
       error: async () => 'unreachable',
     });
 
@@ -552,20 +731,24 @@ describe('OkResult', () => {
   });
 
   test('chaining works (sync only)', () => {
-    const r = ResultFactory.ok('41')
-      .mapNoCatch((s) => Number.parseInt(s, 10))
-      .andThenNoCatch((n) => ResultFactory.ok(n + 1))
-      .mapNoCatch((n) => n + 1);
+    const r1 = ResultFactory
+      .ok('41')
+      .mapNoCatch((s) => Number.parseInt(s, 10));
+    const r2 = r1.andThenNoCatch((n: number) => ResultFactory.ok(n + 1));
+    if (r2.isError) {
+      assert.fail('expected ok');
+    }
+    const r3 = r2.mapNoCatch((n: number) => n + 1);
 
-    assert.ok(r instanceof OkResult);
-    assert.equal(r.value, 43);
+    assert.ok(r3 instanceof OkResult);
+    assert.equal(r3.value, 43);
   });
 
   test('chaining works (async only)', async () => {
     const r = await ResultFactory.ok(1)
-      .mapNoCatchAsync(async (n) => n + 1)
-      .andThenNoCatchAsync(async (n) => ResultFactory.ok(n + 1))
-      .mapNoCatchAsync(async (n) => n + 1);
+      .mapNoCatch(async (n: number) => n + 1)
+      .andThenNoCatch(async (n: number) => ResultFactory.ok(n + 1))
+      .mapNoCatch(async (n: number) => n + 1);
 
     assert.ok(r instanceof OkResult);
     assert.equal(r.value, 4);
@@ -573,8 +756,12 @@ describe('OkResult', () => {
 
   test('chaining works (mixed sync and async)', async () => {
     const r1 = ResultFactory.ok(1).mapNoCatch((n) => n + 1);
-    const r2 = await r1.andThenNoCatchAsync(async (n) => ResultFactory.ok(n * 2));
-    const r3 = r2.mapNoCatch((n) => n + 1);
+    const r2 = await (r1.andThenNoCatch(async (n: number) => ResultFactory.ok(n * 2)) as unknown as Promise<unknown>);
+    const r2Result = r2 as OkResult<number> | ErrorResult<AllErrorResultDetails>;
+    if (r2Result instanceof ErrorResult) {
+      assert.fail('expected ok');
+    }
+    const r3 = r2Result.mapNoCatch((n: number) => n + 1);
 
     assert.ok(r3 instanceof OkResult);
     assert.equal(r3.value, 5);
@@ -603,11 +790,13 @@ describe('OkResult', () => {
 
   test('errorDetailsOrNull / errorDetailsOrUndefined / errorDetailsOrDefault / errorDetailsOrElse behave as ok result', () => {
     const res = ResultFactory.ok(42);
+    const onOk = mock.fn(() => 'fallback');
 
     assert.equal(res.errorDetailsOrNull(), null);
     assert.equal(res.errorDetailsOrUndefined(), undefined);
     assert.equal(res.errorDetailsOrDefault('x'), 'x');
-    assert.equal(res.errorDetailsOrElse(() => 'fallback'), 'fallback');
+    assert.equal(res.errorDetailsOrElse(onOk), 'fallback');
+    assert.equal(onOk.mock.calls.length, 1);
   });
 
   test('errorDetailsOrThrow throws the Error created by the provided factory for ok results', () => {
@@ -639,5 +828,14 @@ describe('OkResult', () => {
     assert.equal(voidRes.isOk, true);
     assert.equal(voidRes.discriminantTag, 'OkResult');
     assert.equal(voidRes.value, undefined);
+  });
+
+  test('toVoidResult returns frozen void singleton', () => {
+    const res = ResultFactory.ok('value');
+    const voidRes = res.toVoidResult();
+
+    assert.equal(voidRes.isOk, true);
+    assert.equal(voidRes.value, undefined);
+    assert.equal(Object.isFrozen(voidRes), true);
   });
 });

@@ -12,6 +12,7 @@ import { AssertionFailedErrorResultDetails } from "./error-result-details/assert
 import { ShortCircuitedErrorResultDetails } from "./error-result-details/short-circuited-error-result-details";
 import { TechnicalErrorResultDetails } from "./error-result-details/technical-error-result-details";
 import { UserErrorResultDetails } from "./error-result-details/user-error-result-details";
+import { StandardErrorResultDetailsDiscriminantTags } from "./error-result-details.types";
 
 // Utilities
 import { ObjectUtils } from "../objects/object.utilities";
@@ -41,34 +42,34 @@ export abstract class AbstractResult {
    * @returns true if the result is an `ApiErrorResult`.
    */
   isApiError(): this is ErrorResult<ApiErrorResultDetails> {
-    return this.isErrorDetailsInstanceOf(ApiErrorResultDetails);
+    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.ApiError;
   }
 
   /**
    * @returns true if the result is an `AssertionFailedErrorResult`.
    */
   isAssertionFailedError(): this is ErrorResult<AssertionFailedErrorResultDetails> {
-    return this.isErrorDetailsInstanceOf(AssertionFailedErrorResultDetails);
+    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.AssertionFailedError;
   }
 
   /**
    * @returns true if the result is a `TechnicalErrorResult`.
    */
   isTechnicalError(): this is ErrorResult<TechnicalErrorResultDetails> {
-    return this.isErrorDetailsInstanceOf(TechnicalErrorResultDetails);
+    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.TechnicalError;
   }
 
   /**
    * @returns true if the result is a `UserErrorResult`.
    */
   isUserError(): this is ErrorResult<UserErrorResultDetails> {
-    return this.isErrorDetailsInstanceOf(UserErrorResultDetails);
+    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.UserError;
   }
 
   /**
    * @returns true if the result is a `ShortCircuitedErrorResult`.
    */
   isShortCircuitedError(): this is ErrorResult<ShortCircuitedErrorResultDetails> {
-    return this.isErrorDetailsInstanceOf(ShortCircuitedErrorResultDetails);
+    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.ShortCircuitedError;
   }
 }

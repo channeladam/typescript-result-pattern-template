@@ -1,4 +1,4 @@
-# Typescript Result Pattern Template
+# Typescript Result Pattern
 
 ## Overview
 
@@ -12,21 +12,90 @@ The core types are:
 
 - **`Result<TOk, TErrorDetails>`**
 - **`AsyncResult<TOk, TErrorDetails>`** (alias for `Promise<Result<...>>`)
-- **`ResultPromise<TOk, TErrorDetails>`** (a `Promise` subclass that resolves to a `Result<...>` and supports fluent chaining)
+- **`ResultLikePromise<TOk, TErrorDetails>`** (a `Promise` subclass that resolves to a `Result<...>` and supports fluent chaining)
 
 The concrete runtime classes are:
 
 - **`OkResult<TOk>`**
 - **`ErrorResult<TErrorDetails>`**
 
-## Example Usage
+## Example Usage (as a package)
 
-The examples below import directly from `src` (since this template is not published as a package).
+Use the barrel at `src/package` for both plain Node and Nest.js setups.
 
 ```ts
-import { Result, AsyncResult } from "./src/results/result.types";
-import { ResultPromise } from "./src/results/result-promise";
+// Plain Node/TS
+import { Result, ResultLikePromise, configureResultPattern, setErrorHandler } from "./src/package";
+
+configureResultPattern({
+  defaultErrorMessage: "Something went wrong. Please retry.",
+  errorHandlers: {
+    MyCustomError: (details) => {
+      // custom handling
+      return { handled: true };
+    },
+  },
+});
 ```
+
+### Nest.js bootstrapping
+
+```ts
+import { Module } from '@nestjs/common';
+import { ResultPatternModule } from './src/package';
+
+@Module({
+  imports: [
+    ResultPatternModule.forRoot({
+      defaultErrorMessage: 'Sorry, this did not work',
+      errorHandlers: {
+        MyCustomError: (details) => ({ handled: true }),
+      },
+      global: true,
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+`ResultPatternModule.forRootAsync` is also available with `useFactory`/`inject` to pull settings from Nest Config.
+
+### Custom error details (typing)
+
+Augment `AllCustomErrorResultDetailsMap` and `CustomErrorResultDetailsDiscriminantTagMap` to add your own discriminant tag and detail class.
+
+```ts
+import { AbstractErrorResultDetails } from './src/package';
+
+export class MyCustomErrorResultDetails extends AbstractErrorResultDetails {
+  readonly discriminantTag = 'MyCustomError' as const;
+  readonly name = 'MyCustomErrorResultDetails';
+}
+
+declare module './src/results/result.types' {
+  interface AllCustomErrorResultDetailsMap {
+    MyCustomError: MyCustomErrorResultDetails;
+  }
+}
+
+declare module './src/results/error-result-details.types' {
+  interface CustomErrorResultDetailsDiscriminantTagMap {
+    MyCustomError: true;
+  }
+}
+```
+
+Register a handler for that discriminant tag via `setErrorHandler('MyCustomError', handler)` or the `errorHandlers` map in `configureResultPattern` / `ResultPatternModule` options.
+
+### Building/publishing
+
+This repo now emits declarations and JS to `dist` using `tsconfig.build.json`:
+
+```bash
+npm run build   # outputs dist/package with index.js/index.d.ts
+```
+
+`package.json` points `main` and `types` at the barrel output (`dist/package/index.js` / `.d.ts`), and `files` includes `dist` for publishing.
 
 ## Creating Results (Result)
 
@@ -36,6 +105,8 @@ import { ResultPromise } from "./src/results/result-promise";
 import { Result } from "./src/results/result.types";
 
 const okResult = Result.ok({ id: "123" });
+const okVoidResult = Result.ok(); // singleton ok for undefined
+const okAlsoVoid = Result.ok(undefined); // same singleton instance
 ```
 
 ### Error results (all factory methods)
@@ -120,7 +191,7 @@ const logProperties: StandardLogProperties = {
 // Default behavior: exceptions are converted via Result.fromErrorObject(logProperties, err)
 const r1 = Result.tryCatchDefault(logProperties, () => JSON.parse("{\"x\":1}"));
 
-const r2 = await Result.tryCatchDefaultAsync(logProperties, async () => {
+const r2 = await Result.tryCatchDefault(logProperties, async () => {
   const value = await Promise.resolve({ id: "123" });
   return value;
 });
@@ -131,7 +202,7 @@ const r3 = Result.tryCatch(
   (err) => Result.technicalError(logProperties, MyErrorCodes.ParseFailed, err),
 );
 
-const r4 = await Result.tryCatchAsync(
+const r4 = await Result.tryCatch(
   async () => Promise.resolve({ id: "123" }),
   (err) => Result.technicalError(logProperties, MyErrorCode.LoadFailed, err),
 );
@@ -153,7 +224,7 @@ const logProperties: StandardLogProperties = {
 const safeParseJson = Result.wrapDefault(logProperties, (input: string) => JSON.parse(input) as unknown);
 const r1 = safeParseJson("{\"x\":1}");
 
-const safeFetchUser = Result.wrapDefaultAsync(logProperties, async (id: string) => {
+const safeFetchUser = Result.wrapDefault(logProperties, async (id: string) => {
   if (!id) {
     throw new Error("id required");
   }
@@ -167,7 +238,7 @@ const parseJsonWithCustomError = Result.wrap(
 );
 const r3 = parseJsonWithCustomError("{\"x\":1}");
 
-const fetchUserWithCustomError = Result.wrapAsync(
+const fetchUserWithCustomError = Result.wrap(
   async (id: string) => Promise.resolve({ id }),
   (err) => Result.technicalError(logProperties, MyErrorCodes.LoadFailed, err),
 );
@@ -210,13 +281,11 @@ const {
   shortCircuitedError,
   fromErrorObject,
   tryCatch,
-  tryCatchAsync,
   tryCatchDefault,
-  tryCatchDefaultAsync,
   wrap,
-  wrapAsync,
   wrapDefault,
-  wrapDefaultAsync,
+  all,
+  partition
 } = Result;
 
 const logProperties: StandardLogProperties = {
@@ -231,7 +300,7 @@ const fromTryCatch = tryCatch(
   (err) => technicalError(logProperties, MyErrorCodes.ParseFailed, err),
 );
 
-const fromTryCatchAsync = await tryCatchAsync(
+const fromTryCatchAsync = await tryCatch(
   async () => 10 / 2,
   (err) => technicalError(logProperties, MyErrorCode.LoadFailed, err),
 );
@@ -253,7 +322,7 @@ const apiErrorWithLogging = apiError({ ...logProperties, log: true, errorCode: M
 
 All operations below are available on both `OkResult` and `ErrorResult` via the `ResultOperations` interface.
 
-Async variants (methods suffixed with `Async`, like `mapNoCatchAsync`) are defined on a separate `AsyncResultOperations` interface and are also implemented by `OkResult` and `ErrorResult`.
+Async variants are created by passing async callbacks into the same methods (for example `mapNoCatch`), which return a `ResultLikePromise` that you can keep chaining.
 
 ### `foldNoCatch(onOk, onError)`
 
@@ -747,7 +816,7 @@ async function loadUser(id: string): AsyncResult<{ id: string }> {
     return Result.assertionFailedError(logProperties, MyErrorCode.Invalid, "id is required");
   }
 
-  return Result.tryCatchDefaultAsync(logProperties, async () => {
+  return Result.tryCatchDefault(logProperties, async () => {
     const user = await Promise.resolve({ id });
     return user;
   });
@@ -756,8 +825,8 @@ async function loadUser(id: string): AsyncResult<{ id: string }> {
 
 ## Async operations on a Result
 
-Async variants of the `ResultOperations` methods are available on both `OkResult` and `ErrorResult`.
-All async variants are named with the `Async` suffix (for example `foldNoCatchAsync`).
+Async Result operations are invoked by passing async callbacks into the standard methods.
+They return a `ResultLikePromise` that resolves to a `Result`.
 
 ### Async match / fold
 
@@ -771,17 +840,17 @@ const logProperties: StandardLogProperties = {
 
 const r = Result.ok(42);
 
-const folded = await r.foldNoCatchAsync(
+const folded = await r.foldNoCatch(
   async (value) => value + 1,
   async () => 0,
 );
 
-const matched = await r.matchNoCatchAsync({
+const matched = await r.matchNoCatch({
   ok: async (value) => value + 1,
   error: async () => 0,
 });
 
-const matchedWithDefaultCatch = await r.matchCatchDefaultAsync(logProperties, {
+const matchedWithDefaultCatch = await r.matchCatchDefault(logProperties, {
   ok: async () => {
     throw new Error("boom");
   },
@@ -791,10 +860,10 @@ const matchedWithDefaultCatch = await r.matchCatchDefaultAsync(logProperties, {
 
 ### Async transforms and chaining
 
-Async Result operations (for example `mapNoCatchAsync`, `andThenNoCatchAsync`, etc.) return a `ResultPromise`.
+Async Result operations (for example `mapNoCatch`, `andThenNoCatch`, etc. with async callbacks) return a `ResultLikePromise`.
 This means you can chain async Result operations without using `.then(...)`.
 
-`ResultPromise` also includes fluent helpers for most of the sync operations (like `tap`, `tapError`, `mapCatchDefault`, `andThenCatchDefault`, `orElseCatchDefault`, etc.), so you can keep chaining even after you enter async mode.
+`ResultLikePromise` also includes fluent helpers for most of the sync operations (like `tap`, `tapError`, `mapCatchDefault`, `andThenCatchDefault`, `orElseCatchDefault`, etc.), so you can keep chaining even after you enter async mode.
 
 #### Sync-only chaining
 
@@ -813,9 +882,9 @@ const out = Result.ok("41")
 import { Result } from "./src/results/result.types";
 
 const out = await Result.ok(1)
-  .mapNoCatchAsync(async (n) => n + 1)
-  .andThenNoCatchAsync(async (n) => Result.ok(n + 1))
-  .mapNoCatchAsync(async (n) => n + 1);
+  .mapNoCatch(async (n) => n + 1)
+  .andThenNoCatch(async (n) => Result.ok(n + 1))
+  .mapNoCatch(async (n) => n + 1);
 ```
 
 #### Mixed sync and async chaining
@@ -824,11 +893,11 @@ const out = await Result.ok(1)
 import { Result } from "./src/results/result.types";
 
 const r1 = Result.ok(1).mapNoCatch((n) => n + 1);
-const r2 = await r1.andThenNoCatchAsync(async (n) => Result.ok(n * 2));
+const r2 = await r1.andThenNoCatch(async (n) => Result.ok(n * 2));
 const r3 = r2.mapNoCatch((n) => n + 1);
 ```
 
-#### More fluent chaining on `ResultPromise`
+#### More fluent chaining on `ResultLikePromise`
 
 ```ts
 import { Result } from "./src/results/result.types";
@@ -839,19 +908,19 @@ const logProperties: StandardLogProperties = {
 };
 
 const out = await Result.ok("41")
-  .mapNoCatchAsync(async (s) => s)
+  .mapNoCatch(async (s) => s)
   .tap((s) => {
     // side-effect on ok value
     void s;
   })
   .mapCatchDefault(logProperties, (s) => Number.parseInt(s, 10))
-  .andThenCatchDefaultAsync(logProperties, async (n) => {
+  .andThenCatchDefault(logProperties, async (n) => {
     if (n <= 0) {
       return Result.userError({ context: ["validate"], log: false }, "Invalid", "Must be > 0");
     }
     return Result.ok(n);
   })
-  .orElseCatchDefaultAsync(logProperties, async (_error) => {
+  .orElseCatchDefault(logProperties, async (_error) => {
     // compensation / recovery path
     return Result.ok(0);
   });
@@ -859,25 +928,77 @@ const out = await Result.ok("41")
 
 ### Async factory helpers
 
-`ResultFactory.allAsync` (also available as `Result.allAsync`) combines multiple `AsyncResult`s into a single `AsyncResult`.
+`ResultFactory.all` (also available as `Result.all`) combines multiple sync or async results into a single `Result` or `AsyncResult`.
 
 ```ts
 import { Result } from "./src/results/result.types";
 
-const combined = await Result.allAsync([
+const combined = await Result.all([
   Promise.resolve(Result.ok(1)),
   Promise.resolve(Result.ok(2)),
   Promise.resolve(Result.ok(3)),
 ]);
 ```
 
-`ResultFactory.partitionAsync` (also available as `Result.partitionAsync`) partitions a list of `AsyncResult`s into ok values and error details.
+`ResultFactory.partition` (also available as `Result.partition`) partitions a list of sync or async results into ok values and error details.
 
 ```ts
 import { Result } from "./src/results/result.types";
 
-const { values, errors } = await Result.partitionAsync([
+const { values, errors } = await Result.partition([
   Promise.resolve(Result.ok(1)),
   Promise.resolve(Result.userError({ context: ["partition"], log: false }, "UE", "nope")),
   Promise.resolve(Result.ok(2)),
 ]);
+```
+
+## Result utility helpers
+
+`ResultUtils` can be used to detect whether a value is a sync or async Result-like value.
+
+```ts
+import { ResultUtils } from "./src/results/result.utilities";
+import { Result } from "./src/results/result.types";
+
+const syncResult = Result.ok(1);
+const asyncResult = Result.tryCatchDefault({ context: ["example"] }, async () => 1);
+
+const isSync = ResultUtils.isSyncResult(syncResult); // true
+const isAsync = ResultUtils.isAsyncResult(asyncResult); // true
+```
+
+## Other utilities
+
+The template ships with small, focused helpers that often get used alongside Results:
+
+- **`ObjectUtils`**: type guards for null/undefined, functions, async functions, and promise-like values.
+- **`StringUtils`**: string detection helpers.
+- **`LoggingUtils` + `ConsoleLogger`**: consistent log formatting and a default logger implementation.
+- **`ErrorUtils`**: error formatting, support reference generation, and guard-throw helpers.
+
+```ts
+import { ObjectUtils } from "./src/objects/object.utilities";
+import { StringUtils } from "./src/string.utilities";
+import { LOG } from "./src/logging/logging.utilities";
+import { ErrorUtils } from "./src/errors/error.utilities";
+
+const isPromise = ObjectUtils.isPromiseLike(Promise.resolve(1));
+const isString = StringUtils.isString("value");
+
+LOG.info({ context: ["example"] }, "utilities active");
+
+const errorId = ErrorUtils.createErrorInstanceId();
+```
+
+### ResultLikePromise
+
+`ResultLikePromise` is returned whenever a Result operation uses an async callback, so you can continue chaining without `.then(...)`.
+
+```ts
+import { Result } from "./src/results/result.types";
+
+const resultLikePromise = Result.ok(1)
+  .mapNoCatch(async (n) => n + 1)
+  .andThenNoCatch(async (n) => Result.ok(n + 1));
+
+const resolved = await resultLikePromise;

@@ -1,17 +1,9 @@
-// Types
-import type { NotError } from '../objects/object.types';
-import type { StandardLogPropertiesCore } from '../logging/logging.types';
-
 // Errors
-import { AssertionFailedError } from './assertion-failed-error';
 import { UnreachableError } from './unreachable-error';
 
 // Utilities
-import { LOG, LoggingUtils } from '../logging/logging.utilities';
 import { StringUtils } from '../string.utilities';
  
-type ErrorMessage = string | Error | NotError<Record<string, unknown>> | unknown | undefined;
-
 /**
  * Error-related utility functions.
  * Customize this class to add your own error utilities.
@@ -73,41 +65,4 @@ export abstract class ErrorUtils {
   static throwUnreachableError(): never {
     throw new UnreachableError();
   }
-
-  /**
-   * Throws an error with the given technical message (and logs it). Never returns.
-   * NOTE: putting this function inside a class/object (unless it is static) prevents Typescript from truly understanding the control flow and that it does not return (as per the `never` return type).
-   *       That is why it is static in this utility class.
-   *
-   * @throws {AssertionFailedError}
-   */
-  static throwAssertionFailedError(
-    context: string | StandardLogPropertiesCore,
-    technicalMessage?: ErrorMessage,
-    ...optionalParams: NotError<unknown>[]
-  ): never {
-    // LOG the technical error (to a logging service for monitoring by a support team)
-    LOG.assertionFailed(context, technicalMessage, ...optionalParams);
-
-    // throw
-    const formattedContext = LoggingUtils.formatLogPropertiesCallerContext(context);
-    let formattedMessage = ErrorUtils.toErrorString(`${formattedContext} - ${technicalMessage}`);
-    if (optionalParams?.length > 0) {
-      formattedMessage += ` - ${ErrorUtils.toErrorString(optionalParams)}`;
-    }
-    throw new AssertionFailedError(formattedMessage);
-  }
-
-  // /**
-  //  * Throws a blah error...
-  //  */
-  // static throwMyBlahError(
-  //   context: string | StandardLogPropertiesCore,
-  //   message?: ErrorMessage,
-  //   ...optionalParams: NotError<unknown>[]
-  // ): never {
-  //   LOG.blah(context, message, ...optionalParams);
-  //   ...
-  //   throw new MyBlahError(formattedMessage);
-  // } 
 }

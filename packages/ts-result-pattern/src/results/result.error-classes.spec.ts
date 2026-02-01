@@ -2,32 +2,32 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 // Types
-import { type HttpApiProblemDetails, HttpStatusCode } from '../src/apis/http.ietf.types';
+import { type HttpApiProblemDetails, HttpStatusCode } from '../apis/http.ietf.types';
 
 // Error Result Details
-import { ApiErrorResultDetails } from '../src/results/error-result-details/api-error-result-details';
-import { AssertionFailedErrorResultDetails } from '../src/results/error-result-details/assertion-failed-error-result-details';
-import { ShortCircuitedErrorResultDetails } from '../src/results/error-result-details/short-circuited-error-result-details';
-import { TechnicalErrorResultDetails } from '../src/results/error-result-details/technical-error-result-details';
-import { UserErrorResultDetails } from '../src/results/error-result-details/user-error-result-details';
-import { LoggingUtils } from '../src/logging/logging.utilities';
+import { ApiErrorResultDetails } from './error-result-details/api-error-result-details';
+import { AssertionFailedErrorResultDetails } from './error-result-details/assertion-failed-error-result-details';
+import { ShortCircuitedErrorResultDetails } from './error-result-details/short-circuited-error-result-details';
+import { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
+import { UserErrorResultDetails } from './error-result-details/user-error-result-details';
+import { LogMessageUtils } from '../logging/log-message.utilities';
 
 const context = ['Domain', 'App', 'Service', 'op'];
 const correlationId = 'corr-1';
 const errorInstanceId = 'err-1';
 
 describe('Error Result Classes', () => {
-  test('formatErrorResult returns formatted string', () => {
+  test('AbstractErrorResultDetails.formatErrorResult returns formatted string', () => {
     const err = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
     const s = err.formatErrorResult();
-    const formattedContext = LoggingUtils.formatStandardCallerContext(context);
+    const formattedContext = LogMessageUtils.formatStandardCallerContext(context);
     assert.equal(s, `${formattedContext} - TE - boom`);
   });
 
-  test('formatErrorResult supports numeric errorCode', () => {
+  test('AbstractErrorResultDetails.formatErrorResult supports numeric errorCode', () => {
     const err = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 1001, errorMessage: 'boom' });
     const s = err.formatErrorResult();
-    const formattedContext = LoggingUtils.formatStandardCallerContext(context);
+    const formattedContext = LogMessageUtils.formatStandardCallerContext(context);
     assert.equal(s, `${formattedContext} - 1001 - boom`);
   });
 

@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import { describe, test, beforeEach, afterEach, mock, type Mock } from 'node:test';
 
 // Results
-import { OkResult } from '../src/results/ok-result';
-import { ErrorResult } from '../src/results/error-result';
+import { OkResult } from './ok-result';
+import { ErrorResult } from './error-result';
 
 // Error Result Details
-import { AssertionFailedErrorResultDetails } from '../src/results/error-result-details/assertion-failed-error-result-details';
-import { TechnicalErrorResultDetails } from '../src/results/error-result-details/technical-error-result-details';
-import { UserErrorResultDetails } from '../src/results/error-result-details/user-error-result-details';
+import { AssertionFailedErrorResultDetails } from './error-result-details/assertion-failed-error-result-details';
+import { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
+import { UserErrorResultDetails } from './error-result-details/user-error-result-details';
 
 // Factories
-import { ResultFactory } from '../src/results/result.factory';
+import { ResultFactory } from './result-factory';
 
 let logSpy: Mock<(typeof console)['log']>;
 let debugSpy: Mock<(typeof console)['debug']>;
@@ -36,6 +36,16 @@ const correlationId = 'corr-1';
 const errorInstanceId = 'err-1';
 
 describe('Result processing and type guard methods', () => {
+  test('isErrorDetailsInstanceOf returns true for matching error details and false otherwise', () => {
+    const technicalDetails = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
+    const err = new ErrorResult<TechnicalErrorResultDetails>(technicalDetails);
+    const ok = ResultFactory.ok(1);
+
+    assert.equal(err.isErrorDetailsInstanceOf(TechnicalErrorResultDetails), true);
+    assert.equal(err.isErrorDetailsInstanceOf(UserErrorResultDetails), false);
+    assert.equal(ok.isErrorDetailsInstanceOf(TechnicalErrorResultDetails), false);
+  });
+
   test('foldNoCatch routes to onError for error results and provides correct instance', () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
@@ -50,11 +60,11 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'error-path');
   });
 
-  test('foldNoCatchAsync routes to onError for error results and provides correct instance', async () => {
+  test('foldNoCatch routes to onError for error results and provides correct instance', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
-    const out = await err.foldNoCatchAsync(
+    const out = await err.foldNoCatch(
       async () => 'success-path',
       async (e) => {
         assert.ok(e instanceof TechnicalErrorResultDetails);
@@ -64,12 +74,12 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'error-path');
   });
 
-  test('matchNoCatchAsync routes to error handler for error results and provides correct instance', async () => {
+  test('matchNoCatch routes to error handler for error results and provides correct instance', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
 
-    const out = await err.matchNoCatchAsync({
+    const out = await err.matchNoCatch({
       ok: async () => 'success-path',
       error: async (e) => {
         assert.ok(e instanceof TechnicalErrorResultDetails);
@@ -86,30 +96,30 @@ describe('Result processing and type guard methods', () => {
     );
     const onOk = mock.fn(() => undefined);
 
-    const out = err.tap(onOk);
+    const out = err.tapNoCatch(onOk);
 
     assert.equal(onOk.mock.calls.length, 0);
     assert.equal(out, err);
   });
 
-  test('tapAsync on error result does not call onOk and resolves to the original instance', async () => {
+  test('tap on error result does not call onOk and resolves to the original instance', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
     const onOk = mock.fn(async () => undefined);
 
-    const out = await err.tapAsync(onOk);
+    const out = await err.tapNoCatch(onOk);
 
     assert.equal(onOk.mock.calls.length, 0);
     assert.equal(out, err);
   });
 
-  test('tapError on error result calls onError and returns the original instance', () => {
+  test('tapErrorNoCatch on error result calls onError and returns the original instance', () => {
     const details = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
     const err = new ErrorResult<TechnicalErrorResultDetails>(details);
     const onError = mock.fn(() => undefined);
 
-    const out = err.tapError(onError);
+    const out = err.tapErrorNoCatch(onError);
 
     assert.equal(onError.mock.calls.length, 1);
     const call = onError.mock.calls[0];
@@ -118,18 +128,76 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, err);
   });
 
-  test('tapErrorAsync on error result calls onError and resolves to the original instance', async () => {
+  test('tapErrorNoCatch on error result calls onError and resolves to the original instance', async () => {
     const details = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
     const err = new ErrorResult<TechnicalErrorResultDetails>(details);
     const onError = mock.fn(async () => undefined);
 
-    const out = await err.tapErrorAsync(onError);
+    const out = await err.tapErrorNoCatch(onError);
 
     assert.equal(onError.mock.calls.length, 1);
     const call = onError.mock.calls[0];
     assert.ok(call);
     assert.deepEqual(call.arguments, [details]);
     assert.equal(out, err);
+  });
+
+  test('tapErrorCatchDefault returns TechnicalErrorResult when onError throws', () => {
+    const details = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
+    const err = new ErrorResult<TechnicalErrorResultDetails>(details);
+
+    const out = err.tapErrorCatchDefault({ context }, () => {
+      throw new Error('unexpected');
+    });
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+    assert.equal(out.errorDetails.errorCode, 'UNEXPECTED');
+  });
+
+  test('tapErrorCatchDefault returns TechnicalErrorResult when onError rejects', async () => {
+    const details = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
+    const err = new ErrorResult<TechnicalErrorResultDetails>(details);
+
+    const out = await err.tapErrorCatchDefault({ context }, async () => {
+      throw new Error('unexpected');
+    });
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+    assert.equal(out.errorDetails.errorCode, 'UNEXPECTED');
+  });
+
+  test('tapErrorCatch returns error from errorResultFactory when onError throws', () => {
+    const details = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
+    const err = new ErrorResult<TechnicalErrorResultDetails>(details);
+
+    const out = err.tapErrorCatch(
+      () => {
+        throw new Error('unexpected');
+      },
+      () => ResultFactory.userError({ context, log: false }, 'UE', 'handled'),
+    );
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+    assert.equal(out.errorDetails.errorCode, 'UE');
+  });
+
+  test('tapErrorCatch returns error from errorResultFactory when onError rejects', async () => {
+    const details = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
+    const err = new ErrorResult<TechnicalErrorResultDetails>(details);
+
+    const out = await err.tapErrorCatch(
+      async () => {
+        throw new Error('unexpected');
+      },
+      () => ResultFactory.userError({ context, log: false }, 'UE', 'handled'),
+    );
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+    assert.equal(out.errorDetails.errorCode, 'UE');
   });
 
   test('matchCatchDefault routes to error handler for error results and does not call ok handler', () => {
@@ -153,7 +221,7 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'error-path');
   });
 
-  test('matchCatchDefaultAsync routes to error handler for error results and does not call ok handler', async () => {
+  test('matchCatchDefault routes to error handler for error results and does not call ok handler', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
@@ -161,7 +229,7 @@ describe('Result processing and type guard methods', () => {
     const okHandler = mock.fn(async () => 'success-path');
     const errorHandler = mock.fn(async () => 'error-path');
 
-    const out = await err.matchCatchDefaultAsync(
+    const out = await err.matchCatchDefault(
       { context },
       {
         ok: okHandler,
@@ -193,7 +261,7 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'technical-path');
   });
 
-  test('matchNoCatchAsync prefers standard error-details specific handler when provided', async () => {
+  test('matchNoCatch prefers standard error-details specific handler when provided', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
@@ -201,7 +269,7 @@ describe('Result processing and type guard methods', () => {
     const technicalHandler = mock.fn(async () => 'technical-path');
     const errorHandler = mock.fn(async () => 'generic-error-path');
 
-    const out = await err.matchNoCatchAsync({
+    const out = await err.matchNoCatch({
       ok: async () => 'success-path',
       technicalError: technicalHandler,
       error: errorHandler,
@@ -258,7 +326,7 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'technical-path');
   });
 
-  test('matchCatchAsync prefers standard error-details specific handler when provided', async () => {
+  test('matchCatch prefers standard error-details specific handler when provided', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
@@ -268,7 +336,7 @@ describe('Result processing and type guard methods', () => {
     const okHandler = mock.fn(async () => 'success-path');
     const okErrorResultFactory = mock.fn(() => ResultFactory.userError({ context, log: false }, 'UE', 'unreachable'));
 
-    const out = await err.matchCatchAsync({
+    const out = await err.matchCatch({
       ok: okHandler,
       okErrorResultFactory,
       technicalError: technicalHandler,
@@ -303,7 +371,7 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out, 'error-path');
   });
 
-  test('matchCatchAsync routes to error handler for error results and does not call ok handler or okErrorResultFactory', async () => {
+  test('matchCatch routes to error handler for error results and does not call ok handler or okErrorResultFactory', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
@@ -312,7 +380,7 @@ describe('Result processing and type guard methods', () => {
     const okErrorResultFactory = mock.fn(() => ResultFactory.userError({ context, log: false }, 'UE', 'unreachable'));
     const errorHandler = mock.fn(async () => 'error-path');
 
-    const out = await err.matchCatchAsync({
+    const out = await err.matchCatch({
       ok: okHandler,
       okErrorResultFactory,
       error: errorHandler,
@@ -392,13 +460,73 @@ describe('Result processing and type guard methods', () => {
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
-  test('mapNoCatchAsync on error results returns the same error instance (re-typed) and does not call the mapper', async () => {
+  test('mapCatchDefault on error results returns the same instance and does not call the mapper', () => {
+    const err = new ErrorResult<UserErrorResultDetails>(
+      new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
+    );
+    const mapper = mock.fn(() => {
+      throw new Error('should-not-run');
+    });
+
+    const out = err.mapCatchDefault({ context }, mapper);
+
+    assert.equal(mapper.mock.calls.length, 0);
+    assert.equal(out, err);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+  });
+
+  test('mapCatchDefault on error results resolves to the same instance and does not call the mapper', async () => {
+    const err = new ErrorResult<UserErrorResultDetails>(
+      new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
+    );
+    const mapper = mock.fn(async () => {
+      throw new Error('should-not-run');
+    });
+
+    const out = await err.mapCatchDefault({ context }, mapper);
+
+    assert.equal(mapper.mock.calls.length, 0);
+    assert.equal(out, err);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+  });
+
+  test('mapCatch on error results returns the same instance and does not call the mapper', () => {
+    const err = new ErrorResult<UserErrorResultDetails>(
+      new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
+    );
+    const mapper = mock.fn(() => {
+      throw new Error('should-not-run');
+    });
+
+    const out = err.mapCatch(mapper, () => ResultFactory.userError({ context, log: false }, 'UE', 'handled'));
+
+    assert.equal(mapper.mock.calls.length, 0);
+    assert.equal(out, err);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+  });
+
+  test('mapCatch on error results resolves to the same instance and does not call the mapper', async () => {
+    const err = new ErrorResult<UserErrorResultDetails>(
+      new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
+    );
+    const mapper = mock.fn(async () => {
+      throw new Error('should-not-run');
+    });
+
+    const out = await err.mapCatch(mapper, () => ResultFactory.userError({ context, log: false }, 'UE', 'handled'));
+
+    assert.equal(mapper.mock.calls.length, 0);
+    assert.equal(out, err);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+  });
+
+  test('mapNoCatch on error results returns the same error instance (re-typed) and does not call the mapper', async () => {
     const err = new ErrorResult<UserErrorResultDetails>(
       new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
     );
     const mapper = mock.fn(async () => 'should-not-run');
 
-    const out = await err.mapNoCatchAsync(mapper);
+    const out = await err.mapNoCatch(mapper);
 
     assert.equal(mapper.mock.calls.length, 0);
     assert.equal(out, err);
@@ -406,13 +534,13 @@ describe('Result processing and type guard methods', () => {
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
-  test('mapError on error results calls the mapper and returns a new error details instance', () => {
+  test('mapErrorNoCatch on error results calls the mapper and returns a new error details instance', () => {
     const err = new ErrorResult<UserErrorResultDetails>(
       new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
     );
     const mapper = mock.fn(() => new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE2', errorMessage: 'mapped' }));
 
-    const out = err.mapError(mapper);
+    const out = err.mapErrorNoCatch(mapper);
 
     assert.equal(mapper.mock.calls.length, 1);
     assert.ok(out instanceof ErrorResult);
@@ -420,13 +548,79 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out.errorDetails.errorCode, 'TE2');
   });
 
-  test('mapErrorAsync on error results calls the mapper and returns a new error details instance', async () => {
+  test('mapErrorCatchDefault maps error details when mapper succeeds', () => {
+    const err = new ErrorResult<UserErrorResultDetails>(
+      new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
+    );
+    const mapper = mock.fn(() => new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE3', errorMessage: 'mapped' }));
+
+    const out = err.mapErrorCatchDefault({ context }, mapper);
+
+    assert.equal(mapper.mock.calls.length, 1);
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+    assert.equal(out.errorDetails.errorCode, 'TE3');
+  });
+
+  test('mapErrorCatchDefault returns TechnicalErrorResult when mapper throws', () => {
+    const err = new ErrorResult<UserErrorResultDetails>(
+      new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
+    );
+
+    const out = err.mapErrorCatchDefault({ context }, () => {
+      throw new Error('unexpected');
+    });
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+    assert.equal(out.errorDetails.errorCode, 'UNEXPECTED');
+  });
+
+  test('mapErrorCatch returns error from factory when mapper throws', () => {
+    const err = new ErrorResult<UserErrorResultDetails>(
+      new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
+    );
+    const errorResultFactory = mock.fn(() => ResultFactory.userError({ context, log: false }, 'UE2', 'factory'));
+
+    const out = err.mapErrorCatch(
+      () => {
+        throw new Error('unexpected');
+      },
+      errorResultFactory,
+    );
+
+    assert.equal(errorResultFactory.mock.calls.length, 1);
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+    assert.equal(out.errorDetails.errorCode, 'UE2');
+  });
+
+  test('mapErrorCatch returns error from factory when mapper rejects', async () => {
+    const err = new ErrorResult<UserErrorResultDetails>(
+      new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
+    );
+    const errorResultFactory = mock.fn(() => ResultFactory.userError({ context, log: false }, 'UE2', 'factory'));
+
+    const out = await err.mapErrorCatch(
+      async () => {
+        throw new Error('unexpected');
+      },
+      errorResultFactory,
+    );
+
+    assert.equal(errorResultFactory.mock.calls.length, 1);
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+    assert.equal(out.errorDetails.errorCode, 'UE2');
+  });
+
+  test('mapErrorNoCatch on error results calls the mapper and returns a new error details instance', async () => {
     const err = new ErrorResult<UserErrorResultDetails>(
       new UserErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'UE', errorMessage: 'nope' })
     );
     const mapper = mock.fn(async () => new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE2', errorMessage: 'mapped' }));
 
-    const out = await err.mapErrorAsync(mapper);
+    const out = await err.mapErrorNoCatch(mapper);
 
     assert.equal(mapper.mock.calls.length, 1);
     assert.ok(out instanceof ErrorResult);
@@ -449,9 +643,9 @@ describe('Result processing and type guard methods', () => {
     assert.ok(errorSpy.mock.calls.length > 0);
   });
 
-  test('foldCatchDefaultAsync returns TechnicalErrorResult when onOk callback throws', async () => {
+  test('foldCatchDefault returns TechnicalErrorResult when onOk callback throws', async () => {
     const ok = ResultFactory.ok(42);
-    const out = await ok.foldCatchDefaultAsync(
+    const out = await ok.foldCatchDefault(
       { context },
       async () => {
         throw new Error('boom');
@@ -478,13 +672,13 @@ describe('Result processing and type guard methods', () => {
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
-  test('andThenNoCatchAsync on error results returns the same error instance (re-typed) and does not call the function', async () => {
+  test('andThenNoCatch on error results returns the same error instance (re-typed) and does not call the function', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
     const fn = mock.fn(async () => ResultFactory.ok('should-not-run'));
 
-    const out = await err.andThenNoCatchAsync(fn);
+    const out = await err.andThenNoCatch(fn);
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, err);
@@ -511,19 +705,79 @@ describe('Result processing and type guard methods', () => {
     assert.equal(out2.errorDetails.errorCode, 'ERR2');
   });
 
-  test('orElseNoCatchAsync on error results calls the function and returns its result', async () => {
+  test('orElseCatchDefault on error results returns TechnicalErrorResult when handler throws', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const out = err.orElseCatchDefault({ context }, () => {
+      throw new Error('boom');
+    });
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+    assert.ok(errorSpy.mock.calls.length > 0);
+  });
+
+  test('orElseCatchDefault on error results returns TechnicalErrorResult when async handler throws', async () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const out = await err.orElseCatchDefault({ context }, async () => {
+      throw new Error('boom');
+    });
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+    assert.ok(errorSpy.mock.calls.length > 0);
+  });
+
+  test('orElseCatch on error results returns ErrorResult from errorResultFactory when handler throws', () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const out = err.orElseCatch(
+      () => {
+        throw new Error('boom');
+      },
+      () => ResultFactory.userError({ context, log: false }, 'UE', 'handled')
+    );
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+  });
+
+  test('orElseCatch on error results returns ErrorResult from errorResultFactory when async handler throws', async () => {
+    const err = new ErrorResult<TechnicalErrorResultDetails>(
+      new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
+    );
+
+    const out = await err.orElseCatch(
+      async () => {
+        throw new Error('boom');
+      },
+      () => ResultFactory.userError({ context, log: false }, 'UE', 'handled')
+    );
+
+    assert.ok(out instanceof ErrorResult);
+    assert.ok(out.errorDetails instanceof UserErrorResultDetails);
+  });
+
+  test('orElseNoCatch on error results calls the function and returns its result', async () => {
     const err = new ErrorResult<TechnicalErrorResultDetails>(
       new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' })
     );
 
     const fn = mock.fn(async () => ResultFactory.ok(123));
-    const out = await err.orElseNoCatchAsync(fn);
+    const out = await err.orElseNoCatch(fn);
     assert.equal(fn.mock.calls.length, 1);
     assert.ok(out instanceof OkResult);
     assert.equal(out.value, 123);
 
     const fn2 = mock.fn(async () => ResultFactory.assertionFailedError({}, 'ERR2', 'A different error'));
-    const out2 = await err.orElseNoCatchAsync(fn2);
+    const out2 = await err.orElseNoCatch(fn2);
     assert.equal(fn2.mock.calls.length, 1);
     assert.ok(out2 instanceof ErrorResult);
     assert.ok(out2.errorDetails instanceof AssertionFailedErrorResultDetails);

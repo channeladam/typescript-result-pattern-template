@@ -1,18 +1,15 @@
 // Types
-import type { ApiErrorResultConstructorOptions, ErrorResultDetailsConstructorOptions } from '../result.types';
+import { CustomAbstractErrorResultDetails } from './custom-abstract-error-result-details';
+import { ErrorResultDetailsDiscriminantTags, type ApiErrorResultConstructorOptions, type ErrorResultDetailsConstructorOptions } from '../error-result-details.types';
 import type { StandardApiErrorResponse } from '../../apis/api.types';
-import { ErrorResultDetailsDiscriminantTags } from '../error-result-details.types';
-
-// Errors
-import { AbstractErrorResultDetails } from './abstract-error-result-details';
 
 // Utilities
-import { ObjectUtils } from '../../objects/object.utilities';
+import { ObjectUtils } from '../../primitives/object.utilities';
 
 /**
  * An error result that represents an API error.
  */
-export class ApiErrorResultDetails extends AbstractErrorResultDetails {
+export class ApiErrorResultDetails extends CustomAbstractErrorResultDetails {
   private _errorResponse: StandardApiErrorResponse;
 
   override readonly discriminantTag = ErrorResultDetailsDiscriminantTags.ApiError;

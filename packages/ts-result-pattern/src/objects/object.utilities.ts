@@ -1,4 +1,4 @@
-import type { Constructor } from "./object.types";
+import type { AnyAsyncFunction, Constructor } from "./object.types";
 
 /**
  * Helpful utilities for working with Objects.
@@ -26,6 +26,14 @@ export abstract class ObjectUtils {
     return typeof value === 'function';
   }
 
+    /**
+   * @returns true if the value is an async function.
+   */
+  static isAsyncFunction(value: unknown): value is AnyAsyncFunction {
+    if (!ObjectUtils.isTypeOfFunction(value)) return false;
+    return value.constructor?.name === 'AsyncFunction';
+  }
+
   /**
    * @returns true if the value is an object (explicitly excluding null).
    */
@@ -39,5 +47,14 @@ export abstract class ObjectUtils {
   static isInstanceOf<T>(ctor: Constructor<T>, object: unknown): object is T {
     if (ObjectUtils.isNullOrUndefined(object) || !ObjectUtils.isTypeOfObject(object)) return false;
     return object instanceof ctor;
+  }
+
+  /**
+   * @returns true if the value is promise-like (has a `then` function).
+   */
+  static isPromiseLike<T = unknown>(value: unknown): value is PromiseLike<T> {
+    if (ObjectUtils.isNullOrUndefined(value)) return false;
+    const maybeThen = (value as { then?: unknown }).then;
+    return ObjectUtils.isTypeOfFunction(maybeThen);
   }
 }

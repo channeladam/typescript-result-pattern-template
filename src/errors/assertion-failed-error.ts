@@ -1,4 +1,4 @@
-import { ObjectUtils } from '../objects/object.utilities';
+import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
 
 /**
  * An error that can be thrown when a logic guard/pre-condition fails.

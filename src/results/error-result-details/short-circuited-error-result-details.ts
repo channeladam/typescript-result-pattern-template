@@ -3,7 +3,7 @@ import type { ErrorResultDetailsConstructorOptions } from '../result.types';
 import { ErrorResultDetailsDiscriminantTags } from '../error-result-details.types';
 
 // Errors
-import { AbstractErrorResultDetails } from './abstract-error-result-details';
+import { AbstractErrorResultDetails } from './custom-abstract-error-result-details';
 
 // Utilities
 import { ObjectUtils } from '../../objects/object.utilities';

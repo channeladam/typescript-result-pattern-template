@@ -3,8 +3,19 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "main": "./dist/package/index.js",
+  "types": "./dist/package/index.d.ts",
+  "workspaces": [
+    "./packages/*"
+  ],
   "scripts": {
-    "test": "node --import tsx --test tests/**/*.test.ts"
+    "build": "npm run build:root && npm run build:packages",
+    "build:root": "tsc -p tsconfig.build.json",
+    "build:packages": "npm run build --workspaces --if-present",
+    "test": "npm run test:root && npm run test:packages",
+    "test:root": "node --import tsx --test src/**/*.spec.ts",
+    "test:packages": "npm test --workspaces --if-present",
+    "prepublishOnly": "npm test && npm run build"
   },
   "devDependencies": {
     "@types/node": "^25.0.3",

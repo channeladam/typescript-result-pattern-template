@@ -2,20 +2,20 @@ import assert from 'node:assert/strict';
 import { describe, test, beforeEach, afterEach, mock, type Mock } from 'node:test';
 
 // Errors
-import { AssertionFailedError } from '../src/errors/assertion-failed-error';
+import { AssertionFailedError } from '../errors/assertion-failed-error';
 
 // Error Result Details
-import { ApiErrorResultDetails } from '../src/results/error-result-details/api-error-result-details';
-import { AssertionFailedErrorResultDetails } from '../src/results/error-result-details/assertion-failed-error-result-details';
-import { ShortCircuitedErrorResultDetails } from '../src/results/error-result-details/short-circuited-error-result-details';
-import { TechnicalErrorResultDetails } from '../src/results/error-result-details/technical-error-result-details';
-import { UserErrorResultDetails } from '../src/results/error-result-details/user-error-result-details';
+import { ApiErrorResultDetails } from './error-result-details/api-error-result-details';
+import { AssertionFailedErrorResultDetails } from './error-result-details/assertion-failed-error-result-details';
+import { ShortCircuitedErrorResultDetails } from './error-result-details/short-circuited-error-result-details';
+import { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
+import { UserErrorResultDetails } from './error-result-details/user-error-result-details';
 
 // Results
-import { ErrorResult } from '../src/results/error-result';
+import { ErrorResult } from './error-result';
 
 // Factories
-import { ResultFactory } from '../src/results/result.factory';
+import { ResultFactory } from './result-factory';
 
 let logSpy: Mock<(typeof console)['log']>;
 let debugSpy: Mock<(typeof console)['debug']>;
@@ -63,6 +63,18 @@ const assertNoConsoleCalls = () => {
 }
 
 describe('ResultFactory - creation helpers', () => {
+  test('ok returns singleton for void results and reuses it for undefined', () => {
+    const r1 = ResultFactory.ok();
+    const r2 = ResultFactory.ok();
+    const r3 = ResultFactory.ok(undefined);
+
+    assert.equal(r1, r2);
+    assert.equal(r1, r3);
+    assert.equal(Object.isFrozen(r1), true);
+    assert.equal(r1.isOk, true);
+    assert.equal(r1.value, undefined);
+  });
+
   test('apiErrorNoLog returns ApiErrorResult', () => {
     const errorInstanceId = '/x';
     const r = ResultFactory.apiErrorNoLog({ context, correlationId }, { title: 'Bad', detail: 'oops', instance: errorInstanceId });
@@ -167,6 +179,43 @@ describe('ResultFactory - creation helpers', () => {
   });
 });
 
+describe('ResultFactory - fromErrorObject', () => {
+  test('returns TechnicalErrorResult when value is not an object', () => {
+    const out = ResultFactory.fromErrorObject({ context }, 'bad');
+    assert.equal(out.isError, true);
+    assert.ok(out.isTechnicalError());
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+  });
+
+  test('returns AssertionFailedErrorResult when value is AssertionFailedError', () => {
+    const out = ResultFactory.fromErrorObject({ context }, new AssertionFailedError('boom'));
+    assert.equal(out.isError, true);
+    assert.ok(out.isAssertionFailedError());
+    assert.ok(out.errorDetails instanceof AssertionFailedErrorResultDetails);
+  });
+
+  test('returns TechnicalErrorResult when value is Error', () => {
+    const out = ResultFactory.fromErrorObject({ context }, new Error('boom'));
+    assert.equal(out.isError, true);
+    assert.ok(out.isTechnicalError());
+    assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
+  });
+});
+
+describe('ResultFactory - error result message formatting', () => {
+  test('assertionFailedError includes optional params in errorMessage', () => {
+    const result = ResultFactory.assertionFailedError(
+      { context, correlationId, errorInstanceId, log: false },
+      TestErrorCodes.AssertionFailed,
+      'bad input',
+      { detail: 'x' },
+    );
+
+    assert.ok(result.errorDetails.errorMessage?.includes('bad input'));
+    assert.ok(result.errorDetails.errorMessage?.includes('detail'));
+  });
+});
+
 describe('ResultFactory - all/sequence', () => {
   test('all returns OkResult of array when all results are ok', () => {
     const r = ResultFactory.all([
@@ -177,15 +226,15 @@ describe('ResultFactory - all/sequence', () => {
       ResultFactory.ok('done'),
     ]);
 
-    assert.equal(r.isOk, true);
-    r.foldNoCatch(
-      (values) => assert.deepEqual(values, [1, 2, 'done']),
-      () => assert.fail('should be success'),
-    );
+    if (r.isOk) {
+      assert.deepEqual(r.value, [1, 2, 'done']);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
-  test('allAsync returns OkResult of array when all results are ok', async () => {
-    const r = await ResultFactory.allAsync([
+  test('all returns OkResult of array when all results are ok', async () => {
+    const r = await ResultFactory.all([
       Promise.resolve(ResultFactory.ok(1)),
       Promise.resolve(ResultFactory.ok(2)),
       // Promise.resolve(ResultFactory.technicalError({ context, correlationId, errorInstanceId }, TestErrorCode.Technical, 'error')),
@@ -193,11 +242,11 @@ describe('ResultFactory - all/sequence', () => {
       Promise.resolve(ResultFactory.ok('done')),
     ]);
 
-    assert.equal(r.isOk, true);
-    r.foldNoCatch(
-      (values) => assert.deepEqual(values, [1, 2, 'done']),
-      () => assert.fail('should be success'),
-    );
+    if (r.isOk) {
+      assert.deepEqual(r.value, [1, 2, 'done']);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('all accepts a generator (success path)', () => {
@@ -211,14 +260,14 @@ describe('ResultFactory - all/sequence', () => {
 
     const r = ResultFactory.all(results());
 
-    assert.equal(r.isOk, true);
-    r.foldNoCatch(
-      (values) => assert.deepEqual(values, [1, 2, 'done']),
-      () => assert.fail('should be success'),
-    );
+    if (r.isOk) {
+      assert.deepEqual(r.value, [1, 2, 'done']);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
-  test('allAsync accepts a generator (success path)', async () => {
+  test('all accepts a generator (success path)', async () => {
     function* results() {
       yield Promise.resolve(ResultFactory.ok(1));
       yield Promise.resolve(ResultFactory.ok(2));
@@ -227,33 +276,33 @@ describe('ResultFactory - all/sequence', () => {
       yield Promise.resolve(ResultFactory.ok('done'));
     }
 
-    const r = await ResultFactory.allAsync(results());
+    const r = await ResultFactory.all(results());
 
-    assert.equal(r.isOk, true);
-    r.foldNoCatch(
-      (values) => assert.deepEqual(values, [1, 2, 'done']),
-      () => assert.fail('should be success'),
-    );
+    if (r.isOk) {
+      assert.deepEqual(r.value, [1, 2, 'done']);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('all returns OkResult of empty array for empty iterable', () => {
     const r = ResultFactory.all([]);
 
-    assert.equal(r.isOk, true);
-    r.foldNoCatch(
-      (values) => assert.deepEqual(values, []),
-      () => assert.fail('should be success'),
-    );
+    if (r.isOk) {
+      assert.deepEqual(r.value, []);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
-  test('allAsync returns OkResult of empty array for empty iterable', async () => {
-    const r = await ResultFactory.allAsync([]);
+  test('all returns OkResult of empty array for empty iterable', async () => {
+    const r = await ResultFactory.all([]);
 
-    assert.equal(r.isOk, true);
-    r.foldNoCatch(
-      (values) => assert.deepEqual(values, []),
-      () => assert.fail('should be success'),
-    );
+    if (r.isOk) {
+      assert.deepEqual(r.value, []);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('all short-circuits on first error and does not over-iterate', () => {
@@ -270,7 +319,7 @@ describe('ResultFactory - all/sequence', () => {
     assert.equal(r, err);
   });
 
-  test('allAsync short-circuits on first error and does not over-iterate', async () => {
+  test('all short-circuits on first error and does not over-iterate', async () => {
     const err = ResultFactory.userError({ context, correlationId, errorInstanceId, log: false }, 'UE', 'nope');
 
     function* results() {
@@ -279,7 +328,7 @@ describe('ResultFactory - all/sequence', () => {
       throw new Error('should not iterate past first error');
     }
 
-    const r = await ResultFactory.allAsync(results());
+    const r = await ResultFactory.all(results());
     assert.equal(r.isError, true);
     assert.equal(r, err);
   });
@@ -303,7 +352,7 @@ describe('Result - partition', () => {
     assert.ok(errors[1] instanceof TechnicalErrorResultDetails);
   });
 
-  test('partitionAsync splits ok values from error details and preserves order', async () => {
+  test('partition splits ok values from error details and preserves order', async () => {
     const results = [
       ResultFactory.ok(1),
       ResultFactory.userError({ context, log: false }, 'UE', 'nope'),
@@ -312,7 +361,7 @@ describe('Result - partition', () => {
       ResultFactory.ok('done')
     ];
 
-    const { values, errors } = await ResultFactory.partitionAsync([
+    const { values, errors } = await ResultFactory.partition([
       Promise.resolve(ResultFactory.ok(1)),
       Promise.resolve(ResultFactory.userError({ context, log: false }, 'UE', 'nope')),
       Promise.resolve(ResultFactory.ok(2)),
@@ -332,8 +381,8 @@ describe('Result - partition', () => {
     assert.deepEqual(errors, []);
   });
 
-  test('partitionAsync returns empty arrays for empty input', async () => {
-    const { values, errors } = await ResultFactory.partitionAsync([]);
+  test('partition returns empty arrays for empty input', async () => {
+    const { values, errors } = await ResultFactory.partition([]);
     assert.deepEqual(values, []);
     assert.deepEqual(errors, []);
   });
@@ -342,13 +391,18 @@ describe('Result - partition', () => {
 describe('ResultFactory - tryCatchDefault', () => {
   test('returns success when function does not throw', () => {
     const r = ResultFactory.tryCatchDefault({ context }, () => 42);
-    r.foldNoCatch((v) => assert.equal(v, 42), () => assert.fail('should be success'));
+    if (r.isOk) {
+      assert.equal(r.value, 42);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('returns AssertionFailedErrorResult when function throws AssertionFailedError', () => {
-    const r = ResultFactory.tryCatchDefault({ context }, () => {
+    const fn = (): number => {
       throw new AssertionFailedError('bad');
-    });
+    };
+    const r = ResultFactory.tryCatchDefault({ context }, fn);
     assert.equal(r.isError, true);
     assert.ok(r.isAssertionFailedError());
     assert.ok(r.errorDetails instanceof AssertionFailedErrorResultDetails);
@@ -356,9 +410,10 @@ describe('ResultFactory - tryCatchDefault', () => {
   });
 
   test('returns TechnicalErrorResult when function throws generic Error', () => {
-    const r = ResultFactory.tryCatchDefault({ context }, () => {
+    const fn = (): number => {
       throw new Error('bad');
-    });
+    };
+    const r = ResultFactory.tryCatchDefault({ context }, fn);
     assert.equal(r.isError, true);
     assert.ok(r.isTechnicalError());
     assert.ok(r.errorDetails instanceof TechnicalErrorResultDetails);
@@ -366,10 +421,11 @@ describe('ResultFactory - tryCatchDefault', () => {
   });
 
   test('returns TechnicalErrorResult when function throws non-object value', () => {
-    const r = ResultFactory.tryCatchDefault({ context }, () => {
+    const fn = (): number => {
       // eslint-disable-next-line no-throw-literal
       throw 'bad';
-    });
+    };
+    const r = ResultFactory.tryCatchDefault({ context }, fn);
     assert.equal(r.isError, true);
     assert.ok(r.isTechnicalError());
     assert.ok(r.errorDetails instanceof TechnicalErrorResultDetails);
@@ -377,14 +433,18 @@ describe('ResultFactory - tryCatchDefault', () => {
   });
 });
 
-describe('ResultFactory - tryCatchDefaultAsync', () => {
+describe('ResultFactory - tryCatchDefault (async)', () => {
   test('returns success when async function does not throw', async () => {
-    const r = await ResultFactory.tryCatchDefaultAsync({ context }, async () => 42);
-    r.foldNoCatch((v) => assert.equal(v, 42), () => assert.fail('should be success'));
+    const r = await ResultFactory.tryCatchDefault({ context }, async () => 42);
+    if (r.isOk) {
+      assert.equal(r.value, 42);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('returns TechnicalErrorResultDetails when async function throws generic Error', async () => {
-    const r = await ResultFactory.tryCatchDefaultAsync({ context }, async () => {
+    const r = await ResultFactory.tryCatchDefault({ context }, async () => {
       throw new Error('bad');
     });
     assert.equal(r.isError, true);
@@ -399,14 +459,19 @@ describe('ResultFactory - tryCatch (errorFactory)', () => {
     const r = ResultFactory.tryCatch(() => 42, () => {
       return assert.fail('should not call errorFactory');
     });
-    r.foldNoCatch((v) => assert.equal(v, 42), () => assert.fail('should be success'));
+    if (r.isOk) {
+      assert.equal(r.value, 42);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('returns ErrorResult created by errorFactory when function throws', () => {
+    const fn = (): number => {
+      throw new Error('bad');
+    };
     const r = ResultFactory.tryCatch(
-      () => {
-        throw new Error('bad');
-      },
+      fn,
       (err: unknown) => {
         assert.ok(err instanceof Error);
         return ResultFactory.userError({ context, log: false }, 'UE', 'handled');
@@ -425,11 +490,15 @@ describe('ResultFactory - wrapDefault', () => {
     const fn = (a: number, b: number) => a + b;
     const wrapped = ResultFactory.wrapDefault({ context }, fn);
     const r = wrapped(2, 3);
-    r.foldNoCatch((v) => assert.equal(v, 5), () => assert.fail('should be success'));
+    if (r.isOk) {
+      assert.equal(r.value, 5);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('returns a function that returns AssertionFailedErrorResult when wrapped function throws AssertionFailedError', () => {
-    const fn = () => {
+    const fn = (): number => {
       throw new AssertionFailedError('bad');
     };
     const wrapped = ResultFactory.wrapDefault({ context }, fn);
@@ -441,7 +510,7 @@ describe('ResultFactory - wrapDefault', () => {
   });
 
   test('returns a function that returns TechnicalErrorResult when wrapped function throws generic Error', () => {
-    const fn = () => {
+    const fn = (): number => {
       throw new Error('bad');
     };
     const wrapped = ResultFactory.wrapDefault({ context }, fn);
@@ -453,19 +522,23 @@ describe('ResultFactory - wrapDefault', () => {
   });
 });
 
-describe('ResultFactory - wrapDefaultAsync', () => {
+describe('ResultFactory - wrapDefault (async)', () => {
   test('returns a function that returns success when wrapped async function does not throw', async () => {
     const fn = async (n: number) => n + 1;
-    const wrapped = ResultFactory.wrapDefaultAsync({ context }, fn);
+    const wrapped = ResultFactory.wrapDefault({ context }, fn);
     const r = await wrapped(41);
-    r.foldNoCatch((v) => assert.equal(v, 42), () => assert.fail('should be success'));
+    if (r.isOk) {
+      assert.equal(r.value, 42);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('returns a function that returns TechnicalErrorResult when wrapped async function throws', async () => {
     const fn = async () => {
       throw new Error('bad');
     };
-    const wrapped = ResultFactory.wrapDefaultAsync({ context }, fn);
+    const wrapped = ResultFactory.wrapDefault({ context }, fn);
     const r = await wrapped();
     assert.equal(r.isError, true);
     assert.ok(r.isTechnicalError());
@@ -483,11 +556,15 @@ describe('ResultFactory - wrap (errorFactory)', () => {
 
     const wrapped = ResultFactory.wrap(fn, errorFactory);
     const r = wrapped(41);
-    r.foldNoCatch((v) => assert.equal(v, 42), () => assert.fail('should be success'));
+    if (r.isOk) {
+      assert.equal(r.value, 42);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('returns a function that returns ErrorResult created by errorFactory when wrapped function throws', () => {
-    const fn = () => {
+    const fn = (): number => {
       throw new Error('bad');
     };
 
@@ -508,16 +585,20 @@ describe('ResultFactory - wrap (errorFactory)', () => {
   });
 });
 
-describe('ResultFactory - wrapAsync (errorFactory)', () => {
+describe('ResultFactory - wrap (async, errorFactory)', () => {
   test('returns a function that returns success when wrapped async function does not throw (and does not call errorFactory)', async () => {
     const fn = async (n: number) => n + 1;
     const errorFactory: (err: unknown) => ErrorResult<UserErrorResultDetails> = () => {
       return assert.fail('should not call errorFactory');
     };
 
-    const wrapped = ResultFactory.wrapAsync(fn, errorFactory);
+    const wrapped = ResultFactory.wrap(fn, errorFactory);
     const r = await wrapped(41);
-    r.foldNoCatch((v) => assert.equal(v, 42), () => assert.fail('should be success'));
+    if (r.isOk) {
+      assert.equal(r.value, 42);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('returns a function that returns ErrorResult created by errorFactory when wrapped async function throws', async () => {
@@ -532,7 +613,7 @@ describe('ResultFactory - wrapAsync (errorFactory)', () => {
       return ResultFactory.userError({ context, log: false }, 'UE', 'handled');
     };
 
-    const wrapped = ResultFactory.wrapAsync(fn, errorFactory);
+    const wrapped = ResultFactory.wrap(fn, errorFactory);
     const r = await wrapped();
     assert.equal(callCount, 1);
     assert.equal(r.isError, true);
@@ -542,23 +623,24 @@ describe('ResultFactory - wrapAsync (errorFactory)', () => {
   });
 });
 
-describe('ResultFactory - tryCatchAsync (errorFactory)', () => {
+describe('ResultFactory - tryCatch (async, errorFactory)', () => {
   test('returns success when async function does not throw (and does not call errorFactory)', async () => {
-    const r = await ResultFactory.tryCatchAsync(async () => 42, () => {
+    const r = await ResultFactory.tryCatch(async () => 42, () => {
       return assert.fail('should not call errorFactory');
     });
-    r.foldNoCatch((v) => assert.equal(v, 42), () => assert.fail('should be success'));
+    if (r.isOk) {
+      assert.equal(r.value, 42);
+    } else {
+      assert.fail('should be success');
+    }
   });
 
   test('returns ErrorResult created by errorFactory when async function throws', async () => {
-    const r = await ResultFactory.tryCatchAsync(
+    const r = await ResultFactory.tryCatch(
       async () => {
         throw new Error('bad');
       },
-      (err: unknown) => {
-        assert.ok(err instanceof Error);
-        return ResultFactory.userError({ context, log: false }, 'UE', 'handled');
-      },
+      () => ResultFactory.userError({ context, log: false }, 'UE', 'handled'),
     );
 
     assert.equal(r.isError, true);

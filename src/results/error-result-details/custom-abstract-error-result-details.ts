@@ -1,19 +1,18 @@
 // Types
-import type { ErrorResultDetailsDiscriminantTag } from '../error-result-details.types';
-import type { ErrorCode, ErrorResultDetailsConstructorOptions } from '../result.types';
+import type { ErrorCode, ErrorResultDetailsConstructorOptions, ErrorResultDetailsDiscriminantTag } from '../error-result-details.types';
 import type { StandardCallerContext } from '../../logging/logging.types';
 
 // Utilities
 import { ErrorUtils } from '../../errors/error.utilities';
-import { ObjectUtils } from '../../objects/object.utilities';
-import { LoggingUtils } from '../../logging/logging.utilities';
+import { getDefaultErrorMessage } from 'ts-result-pattern';
+import { LogMessageUtils } from '../../logging/log-message.utilities';
+import { ObjectUtils } from '../../primitives/object.utilities';
 
-const defaultErrorMessage = 'Sorry, something went wrong.';
 
 /**
  * Abstract base class for all standard error result details classes.
  */
-export abstract class AbstractErrorResultDetails {
+export abstract class CustomAbstractErrorResultDetails {
   private _context: StandardCallerContext | undefined;
   private _errorMessage: string | undefined;  
   private _errorCode: ErrorCode | undefined;
@@ -63,7 +62,7 @@ export abstract class AbstractErrorResultDetails {
    * The human-readable description of the error.
    */
   get errorMessage(): string {
-    return this._errorMessage ?? defaultErrorMessage;
+    return this._errorMessage ?? getDefaultErrorMessage();
   }
 
   /**
@@ -100,7 +99,7 @@ export abstract class AbstractErrorResultDetails {
    * Formats the error result error details into a string.
    */
   formatErrorResult(): string {
-    const formattedContext = LoggingUtils.formatStandardCallerContext(this.context);
+    const formattedContext = LogMessageUtils.formatStandardCallerContext(this.context);
     const errorCode = ObjectUtils.isNullOrUndefined(this.errorCode) ? '' : String(this.errorCode);
     const errorMessage = ObjectUtils.isNullOrUndefined(this.errorMessage) ? '' : String(this.errorMessage);
     return `${formattedContext} - ${errorCode} - ${errorMessage}`;

@@ -1,11 +1,11 @@
 // Types
 import type { Logger, StandardLogPropertiesCore } from "./logging.types";
-import type { NotError } from "../objects/object.types";
+import type { NotError } from "ts-result-pattern/src/objects/object.types";
 import type { StandardApiErrorResponse } from "../apis/api.types";
 
 // Utilities
 import { ErrorUtils } from "../errors/error.utilities";
-import { LoggingUtils } from "./logging.utilities";
+import { LogMessageUtils } from "./log-message.utilities";
 import { StringUtils } from "../string.utilities";
 
 /**
@@ -171,7 +171,7 @@ export class ConsoleLogger implements Logger {
    */
   private _formatLogMessage(prefixText: string, context: string | StandardLogPropertiesCore, message?: string | Error | Record<string, unknown> | unknown | undefined): string {
     const timePrefix = new Date().toISOString();
-    const formattedContext = LoggingUtils.formatLogPropertiesCallerContext(context);
+    const formattedContext = LogMessageUtils.formatLogPropertiesCallerContext(context);
     let formatted = `${timePrefix} ${prefixText}: ${formattedContext}`;
 
     if (!StringUtils.isString(context)) {

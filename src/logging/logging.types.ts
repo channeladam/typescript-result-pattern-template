@@ -1,30 +1,11 @@
-import type { NotError } from "../objects/object.types";
+import type { NotError } from "ts-result-pattern/src/objects/object.types";
 import type { StandardApiErrorResponse } from "../apis/api.types";
+import type { StandardLogPropertiesCore } from "ts-result-pattern";
 
 /**
  * The shape of the standard log properties to use for all log entries in your application.
  */
 export type StandardLogProperties = StandardLogPropertiesCore & Record<string, unknown>
-
-/**
- * The core properties of a log entry.
- */
-export type StandardLogPropertiesCore = {
-  /**
-   * The context of the caller that is logging the entry.
-   */
-  context?: StandardCallerContext | undefined;
-
-  /**
-   * A unique identifier for the error - intended as a support reference identifier.
-   */
-  errorInstanceId?: string | undefined;
-
-  /**
-   * A correlation identifier for the error.
-   */
-  correlationId?: string | undefined;
-}
 
 /**
  * An array of strings that represent the context of the caller.

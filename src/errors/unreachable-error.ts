@@ -1,4 +1,4 @@
-import { ObjectUtils } from '../objects/object.utilities';
+import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
 
 /**
  * An error that should never occur, but may be thrown simply for cases where TypeScript static analysis cannot determine that a code path is unreachable.

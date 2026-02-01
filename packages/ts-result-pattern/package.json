@@ -1,0 +1,21 @@
+{
+  "name": "ts-result-pattern",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "if ls src/**/*.spec.ts >/dev/null 2>&1; then node --import tsx --test src/**/*.spec.ts; else echo 'No package tests found'; fi",
+    "prepublishOnly": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.3",
+    "tsx": "^4.21.0",
+    "typescript": "^5.4.5"
+  }
+}
