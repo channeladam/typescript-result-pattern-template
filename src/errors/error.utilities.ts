@@ -2,8 +2,8 @@
 import { UnreachableError } from './unreachable-error';
 
 // Utilities
-import { StringUtils } from '../string.utilities';
- 
+import { StringUtils } from '../primitives/string.utilities';
+
 /**
  * Error-related utility functions.
  * Customize this class to add your own error utilities.

@@ -1,18 +1,18 @@
 // Types
-import type { ErrorResultDetailsConstructorOptions } from '../result.types';
+import type { ErrorResultDetailsConstructorOptions } from '../error-result-details.types';
 import { ErrorResultDetailsDiscriminantTags } from '../error-result-details.types';
 
 // Errors
-import { AbstractErrorResultDetails } from './abstract-error-result-details';
+import { CustomAbstractErrorResultDetails } from './custom-abstract-error-result-details';
 
 // Utilities
-import { ObjectUtils } from '../../objects/object.utilities';
+import { ObjectUtils } from '../../primitives/object.utilities';
 
 /**
  * An error result that can be returned when a logic guard/pre-condition fails.
  * This is typically a technical unexpected error / bug that should not occur during normal intended operation.
  */
-export class AssertionFailedErrorResultDetails extends AbstractErrorResultDetails {
+export class AssertionFailedErrorResultDetails extends CustomAbstractErrorResultDetails {
   override readonly discriminantTag = ErrorResultDetailsDiscriminantTags.AssertionFailedError;
   override readonly name = AssertionFailedErrorResultDetails.name;
 

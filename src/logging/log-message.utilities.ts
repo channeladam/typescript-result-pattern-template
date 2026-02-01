@@ -1,8 +1,8 @@
 // Types
-import type { StandardCallerContext, StandardLogPropertiesCore } from "./logging.types";
+import type { StandardCallerContext, StandardLogProperties } from "./logging.types";
 
 // Utilities
-import { StringUtils } from "../string.utilities";
+import { StringUtils } from "../primitives/string.utilities";
 
 /**
  * Log Message-related utilities.
@@ -11,7 +11,7 @@ export abstract class LogMessageUtils {
   /**
    * Formats a caller context (as a string or from a StandardLogPropertiesCore object) into a string.
    */
-  static formatLogPropertiesCallerContext(contextStringOrObject: string | StandardLogPropertiesCore) {
+  static formatLogPropertiesCallerContext(contextStringOrObject: string | StandardLogProperties) {
     if (StringUtils.isString(contextStringOrObject)) {
       return contextStringOrObject;
     }

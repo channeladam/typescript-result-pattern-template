@@ -1,17 +1,17 @@
 // Types
-import type { ErrorResultDetailsConstructorOptions } from '../result.types';
+import type { ErrorResultDetailsConstructorOptions } from '../error-result-details.types';
 import { ErrorResultDetailsDiscriminantTags } from '../error-result-details.types';
 
 // Errors
-import { AbstractErrorResultDetails } from './custom-abstract-error-result-details';
+import { CustomAbstractErrorResultDetails } from './custom-abstract-error-result-details';
 
 // Utilities
-import { ObjectUtils } from '../../objects/object.utilities';
+import { ObjectUtils } from '../../primitives/object.utilities';
 
 /**
  * An error result that represents a user error.
  */
-export class UserErrorResultDetails extends AbstractErrorResultDetails {
+export class UserErrorResultDetails extends CustomAbstractErrorResultDetails {
   override readonly discriminantTag = ErrorResultDetailsDiscriminantTags.UserError;
   override readonly name = UserErrorResultDetails.name;
 

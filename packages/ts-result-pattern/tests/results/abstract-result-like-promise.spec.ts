@@ -1,21 +1,23 @@
 import assert from 'node:assert/strict';
+
 import { afterEach, beforeEach, describe, mock, test, type Mock } from 'node:test';
 
 // Results
-import { ErrorResult } from './error-result';
-import { OkResult } from './ok-result';
-import { ResultLikePromise } from './result-like-promise';
+import { AbstractErrorResult } from '../../src/results/abstract-error-result';
+import { AbstractOkResult } from '../../src/results/abstract-ok-result';
+import { AbstractResultLikePromise } from '../../src/results/abstract-result-like-promise';
 
 // Error Result Details
-import { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
-import { UserErrorResultDetails } from './error-result-details/user-error-result-details';
+import { TechnicalErrorResultDetails, UserErrorResultDetails } from '../fixtures/test-error-result-details';
 
 // Factories
-import { ResultFactory } from './result-factory';
+import { TestResultFactory as ResultFactory, TestResultFactory } from '../fixtures/test-result-factory';
+import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
 
 let errorSpy: Mock<(typeof console)['error']>;
 
 beforeEach(() => {
+  configureTestResultConstructors();
   errorSpy = mock.method(console, 'error', () => undefined);
 });
 
@@ -28,7 +30,7 @@ const logProperties = { context: ['ResultLikePromise'] };
 describe('ResultLikePromise', () => {
   test('unwrap resolves to the original result', async () => {
     const res = ResultFactory.ok(1);
-    const promise = ResultLikePromise.fromResult(res);
+    const promise = AbstractResultLikePromise.fromResult(res);
 
     const out = await promise.unwrap();
 
@@ -37,7 +39,7 @@ describe('ResultLikePromise', () => {
 
   test('then delegates to the underlying promise', async () => {
     const res = ResultFactory.ok(1);
-    const promise = ResultLikePromise.fromResult(res);
+    const promise = AbstractResultLikePromise.fromResult(res);
 
     const out = await promise.then((value) => (value.isOk ? value.value : -1));
 
@@ -46,7 +48,7 @@ describe('ResultLikePromise', () => {
 
   test('fromResult resolves to the original result', async () => {
     const res = ResultFactory.ok(1);
-    const promise = ResultLikePromise.fromResult(res);
+    const promise = AbstractResultLikePromise.fromResult(res);
 
     const out = await promise;
 
@@ -55,7 +57,7 @@ describe('ResultLikePromise', () => {
 
   test('fromPromise resolves to the original result', async () => {
     const res = ResultFactory.ok(2);
-    const promise = ResultLikePromise.fromPromise(Promise.resolve(res));
+    const promise = AbstractResultLikePromise.fromPromise(Promise.resolve(res));
 
     const out = await promise;
 
@@ -63,7 +65,7 @@ describe('ResultLikePromise', () => {
   });
 
   test('foldNoCatch resolves using ok handler', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.foldNoCatch((value) => value + 1, () => -1);
 
@@ -71,7 +73,7 @@ describe('ResultLikePromise', () => {
   });
 
   test('foldCatchDefault returns TechnicalErrorResult when ok handler throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.foldCatchDefault(
       logProperties,
@@ -81,28 +83,28 @@ describe('ResultLikePromise', () => {
       () => -1,
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
     assert.ok(errorSpy.mock.calls.length > 0);
   });
 
   test('foldCatch returns ErrorResult from okErrorResultFactory when ok handler throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.foldCatch(
       () => {
         throw new Error('boom');
       },
-      () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'handled'),
+      () => TestResultFactory.userError({ ...logProperties, log: false }, 'UE', 'handled'),
       () => -1,
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
   test('matchNoCatch resolves using ok handler', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.matchNoCatch({
       ok: (value) => value + 1,
@@ -113,7 +115,7 @@ describe('ResultLikePromise', () => {
   });
 
   test('matchCatchDefault returns TechnicalErrorResult when ok handler throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.matchCatchDefault(logProperties, {
       ok: () => {
@@ -122,12 +124,12 @@ describe('ResultLikePromise', () => {
       error: () => -1,
     });
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
   test('matchCatch returns ErrorResult from okErrorResultFactory when ok handler throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.matchCatch({
       ok: () => {
@@ -137,13 +139,13 @@ describe('ResultLikePromise', () => {
       error: () => -1,
     });
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
   test('tapNoCatch invokes ok handler and returns original instance', async () => {
     const res = ResultFactory.ok(1);
-    const promise = ResultLikePromise.fromResult(res);
+    const promise = AbstractResultLikePromise.fromResult(res);
     const onOk = mock.fn(() => undefined);
 
     const out = await promise.tapNoCatch(onOk);
@@ -154,7 +156,7 @@ describe('ResultLikePromise', () => {
 
   test('tapCatchDefault returns original instance when onOk succeeds', async () => {
     const res = ResultFactory.ok(1);
-    const promise = ResultLikePromise.fromResult(res);
+    const promise = AbstractResultLikePromise.fromResult(res);
     const onOk = mock.fn(() => undefined);
 
     const out = await promise.tapCatchDefault(logProperties, onOk);
@@ -164,19 +166,19 @@ describe('ResultLikePromise', () => {
   });
 
   test('tapCatchDefault returns TechnicalErrorResult when onOk throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.tapCatchDefault(logProperties, () => {
       throw new Error('boom');
     });
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
   test('tapCatch returns original instance when onOk succeeds', async () => {
     const res = ResultFactory.ok(1);
-    const promise = ResultLikePromise.fromResult(res);
+    const promise = AbstractResultLikePromise.fromResult(res);
     const onOk = mock.fn(() => undefined);
     const errorResultFactory = mock.fn(() => ResultFactory.userError({ log: false }, 'UE', 'unreachable'));
 
@@ -188,7 +190,7 @@ describe('ResultLikePromise', () => {
   });
 
   test('tapCatch returns error from errorResultFactory when onOk throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.tapCatch(
       () => {
@@ -197,13 +199,13 @@ describe('ResultLikePromise', () => {
       () => ResultFactory.userError({ context: ['tapCatch'], log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
   test('tapError invokes error handler and returns original instance', async () => {
     const err = ResultFactory.userError({ context: ['tapError'], log: false }, 'UE', 'nope');
-    const promise = ResultLikePromise.fromResult(err);
+    const promise = AbstractResultLikePromise.fromResult(err);
     const onError = mock.fn(() => undefined);
 
     const out = await promise.tapErrorNoCatch(onError);
@@ -213,17 +215,17 @@ describe('ResultLikePromise', () => {
   });
 
   test('mapNoCatch maps ok values', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.mapNoCatch((value) => value + 1);
 
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 2);
   });
 
   test('mapNoCatch preserves error results', async () => {
     const err = ResultFactory.userError({ context: ['mapNoCatch'], log: false }, 'UE', 'nope');
-    const promise = ResultLikePromise.fromResult(err);
+    const promise = AbstractResultLikePromise.fromResult(err);
     const mapper = mock.fn(() => 1);
 
     const out = await promise.mapNoCatch(mapper);
@@ -233,18 +235,18 @@ describe('ResultLikePromise', () => {
   });
 
   test('mapCatchDefault returns TechnicalErrorResult when ok handler throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.mapCatchDefault(logProperties, () => {
       throw new Error('boom');
     });
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
   test('mapCatch returns ErrorResult from errorResultFactory when ok handler throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.mapCatch(
       () => {
@@ -253,13 +255,13 @@ describe('ResultLikePromise', () => {
       () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
   test('mapErrorNoCatch maps error details', async () => {
     const err = ResultFactory.userError({ context: ['mapError'], log: false }, 'UE', 'nope');
-    const promise = ResultLikePromise.fromResult(err);
+    const promise = AbstractResultLikePromise.fromResult(err);
 
     const out = await promise.mapErrorNoCatch((details: UserErrorResultDetails) =>
       new TechnicalErrorResultDetails({
@@ -270,33 +272,33 @@ describe('ResultLikePromise', () => {
       })
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
     assert.equal(out.errorDetails.errorCode, 'TE');
   });
 
   test('andThenNoCatch chains ok values', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.andThenNoCatch((value) => ResultFactory.ok(value + 1));
 
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 2);
   });
 
   test('andThenCatchDefault returns TechnicalErrorResult when ok handler throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.andThenCatchDefault(logProperties, () => {
       throw new Error('boom');
     });
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
   test('andThenCatch returns ErrorResult from errorResultFactory when ok handler throws', async () => {
-    const promise = ResultLikePromise.fromResult(ResultFactory.ok(1));
+    const promise = AbstractResultLikePromise.fromResult(ResultFactory.ok(1));
 
     const out = await promise.andThenCatch(
       () => {
@@ -305,35 +307,35 @@ describe('ResultLikePromise', () => {
       () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
   test('orElseNoCatch handles error results', async () => {
     const err = ResultFactory.userError({ context: ['orElseNoCatch'], log: false }, 'UE', 'nope');
-    const promise = ResultLikePromise.fromResult(err);
+    const promise = AbstractResultLikePromise.fromResult(err);
 
     const out = await promise.orElseNoCatch(() => ResultFactory.ok(123));
 
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 123);
   });
 
   test('orElseCatchDefault returns TechnicalErrorResult when error handler throws', async () => {
     const err = ResultFactory.userError({ context: ['orElseCatchDefault'], log: false }, 'UE', 'nope');
-    const promise = ResultLikePromise.fromResult(err);
+    const promise = AbstractResultLikePromise.fromResult(err);
 
     const out = await promise.orElseCatchDefault(logProperties, () => {
       throw new Error('boom');
     });
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
   test('orElseCatch returns ErrorResult from errorResultFactory when error handler throws', async () => {
     const err = ResultFactory.userError({ context: ['orElseCatch'], log: false }, 'UE', 'nope');
-    const promise = ResultLikePromise.fromResult(err);
+    const promise = AbstractResultLikePromise.fromResult(err);
 
     const out = await promise.orElseCatch(
       () => {
@@ -342,7 +344,7 @@ describe('ResultLikePromise', () => {
       () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 });

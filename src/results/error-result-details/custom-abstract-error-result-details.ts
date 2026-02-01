@@ -4,7 +4,7 @@ import type { StandardCallerContext } from '../../logging/logging.types';
 
 // Utilities
 import { ErrorUtils } from '../../errors/error.utilities';
-import { getDefaultErrorMessage } from 'ts-result-pattern';
+import { getDefaultErrorMessage, type AbstractErrorResultDetails } from 'ts-result-pattern';
 import { LogMessageUtils } from '../../logging/log-message.utilities';
 import { ObjectUtils } from '../../primitives/object.utilities';
 
@@ -12,7 +12,7 @@ import { ObjectUtils } from '../../primitives/object.utilities';
 /**
  * Abstract base class for all standard error result details classes.
  */
-export abstract class CustomAbstractErrorResultDetails {
+export abstract class CustomAbstractErrorResultDetails implements AbstractErrorResultDetails{
   private _context: StandardCallerContext | undefined;
   private _errorMessage: string | undefined;  
   private _errorCode: ErrorCode | undefined;

@@ -16,6 +16,6 @@
     "index.ts",
   ],
   "exclude": [
-    "src/**/*.spec.ts"
+    "tests/**/*.spec.ts"
   ]
 }

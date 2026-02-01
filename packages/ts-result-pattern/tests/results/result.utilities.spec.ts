@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
+
 import { describe, test } from 'node:test';
 
 // Utilities
-import { ResultUtils } from './result.utilities';
+import { ResultUtils } from '../../src/results/result.utilities';
+import { TestResultFactory as Result } from '../fixtures/test-result-factory';
+import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
 
 // Types
-import { Result } from './result.types';
 
 describe('ResultUtils', () => {
+  configureTestResultConstructors();
   test('isSyncResult returns true for sync results', () => {
     const res = Result.ok(1);
 

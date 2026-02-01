@@ -2,18 +2,19 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, mock, test } from 'node:test';
 
 // Results
-import { ErrorResult } from './error-result';
-import { OkResult } from './ok-result';
-import type { ResultLike, Result } from './result.types';
+import { AbstractErrorResult } from '../../src/results/abstract-error-result';
+import { AbstractOkResult } from '../../src/results/abstract-ok-result';
+import type { ResultLike, Result } from '../../src/results/result.types';
 
 // Factories
-import { ResultFactory } from './result-factory';
-import type { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
-import type { UserErrorResultDetails } from './error-result-details/user-error-result-details';
+import { TestResultFactory as ResultFactory } from '../fixtures/test-result-factory';
+import type { TechnicalErrorResultDetails, UserErrorResultDetails } from '../fixtures/error-result-details';
+import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
 
 const logProperties = { context: ['ResultFluent'] };
 
 describe('Result fluent chaining', () => {
+  configureTestResultConstructors();
   afterEach(() => {
     mock.restoreAll();
   });
@@ -38,7 +39,7 @@ describe('Result fluent chaining', () => {
       .tapErrorNoCatch(onTapError);
 
     assert.ok(out.isOk);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 3);
     assert.equal(onTap.mock.calls.length, 1);
     assert.deepEqual(onTap.mock.calls[0]?.arguments, [2]);
@@ -68,7 +69,7 @@ describe('Result fluent chaining', () => {
       .tapErrorNoCatch(onTapError);
 
     assert.ok(out.isOk);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 3);
     assert.equal(onTap.mock.calls.length, 1);
     assert.deepEqual(onTap.mock.calls[0]?.arguments, [2]);
@@ -97,7 +98,7 @@ describe('Result fluent chaining', () => {
       )
       .tapErrorNoCatch(onTapError);
 
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 3);
     assert.equal(onTap.mock.calls.length, 1);
     assert.deepEqual(onTap.mock.calls[0]?.arguments, [2]);
@@ -120,7 +121,7 @@ describe('Result fluent chaining', () => {
       .tapErrorNoCatch(onTapError);
 
     assert.ok(out.isError);
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.isUserError);
     assert.equal(out.errorDetails.errorCode, 'UE');
     assert.equal(onTapError.mock.calls.length, 1);
@@ -145,7 +146,7 @@ describe('Result fluent chaining', () => {
       .tapErrorNoCatch(onTapError);
 
     assert.ok(out.isOk);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 0);
     assert.equal(onTapError.mock.calls.length, 0);
   });

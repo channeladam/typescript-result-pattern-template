@@ -141,3 +141,9 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+/.idea/.gitignore
+/.idea/editorJumperProjectSettings.xml
+/.idea/encodings.xml
+/.idea/modules.xml
+/.idea/typescript-result-pattern-template.iml
+/.idea/vcs.xml

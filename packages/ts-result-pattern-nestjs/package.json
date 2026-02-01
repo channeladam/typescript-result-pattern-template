@@ -10,7 +10,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "if ls src/**/*.spec.ts >/dev/null 2>&1; then node --import tsx --test src/**/*.spec.ts; else echo 'No package tests found'; fi",
+    "test": "if ls tests/**/*.spec.ts >/dev/null 2>&1; then node --import tsx --test tests/**/*.spec.ts; else echo 'No package tests found'; fi",
     "prepublishOnly": "npm test && npm run build"
   },
   "devDependencies": {

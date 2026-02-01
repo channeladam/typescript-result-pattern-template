@@ -36,12 +36,12 @@ export type {
 } from './src/results/result.types';
 
 export { ResultFactory } from './src/results/result-factory';
-export { ResultLikePromise } from './src/results/result-like-promise';
+export { AbstractResultLikePromise } from './src/results/abstract-result-like-promise';
 export type { Result } from './src/results/result.types';
 
 export type { StandardLogPropertiesCore } from './src/logging/logging.types';
 
 export { AbstractErrorResultDetails } from './src/results/error-result-details/abstract-error-result-details';
-export { ErrorResult } from './src/results/error-result';
-export { OkResult } from './src/results/ok-result';
+export { AbstractErrorResult } from './src/results/abstract-error-result';
+export { AbstractOkResult } from './src/results/abstract-ok-result';
 export { ResultDiscriminantTags } from './src/results/result.values';

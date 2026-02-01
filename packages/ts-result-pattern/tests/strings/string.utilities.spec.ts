@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+
 import { describe, test } from 'node:test';
 
 // Utilities
-import { StringUtils } from './string.utilities';
+import { StringUtils } from '../../src/strings/string.utilities';
 
 describe('StringUtils', () => {
   test('isString handles primitive strings', () => {

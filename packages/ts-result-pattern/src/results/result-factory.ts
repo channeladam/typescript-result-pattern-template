@@ -4,8 +4,11 @@ import type { AnyAsyncFunction, AnyFunction, MaybePromise } from '../objects/obj
 import type { Result } from './result.types';
 
 // Results
-import { ErrorResult } from './error-result';
-import { OkResult } from './ok-result';
+import { AbstractErrorResult } from './abstract-error-result';
+import { AbstractOkResult } from './abstract-ok-result';
+
+// Config
+import { getResultConstructors } from '../../configuration';
 
 // Utilities
 import { ObjectUtils } from '../objects/object.utilities';
@@ -17,11 +20,18 @@ import { ResultUtils } from './result.utilities';
  * Factory functions to create instances of Result Pattern Results.
  */
 export abstract class ResultFactory {
-  private static _OK_UNDEFINED_SINGLETON: Readonly<OkResult<void>> | undefined;
+  private static _OK_UNDEFINED_SINGLETON: Readonly<AbstractOkResult<void>> | undefined;
 
-  private static get _okUndefinedSingleton(): Readonly<OkResult<void>> {
+  private static _createOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never>(
+    value: TOkValue
+  ): AbstractOkResult<TOkValue, TErrorDetails> {
+    const { okResultCtor } = getResultConstructors();
+    return new okResultCtor(value);
+  }
+
+  private static get _okUndefinedSingleton(): Readonly<AbstractOkResult<void>> {
     if (!this._OK_UNDEFINED_SINGLETON) {
-      this._OK_UNDEFINED_SINGLETON = Object.freeze(new OkResult<void>(undefined));
+      this._OK_UNDEFINED_SINGLETON = Object.freeze(this._createOkResult<void>(undefined));
     }
 
     return this._OK_UNDEFINED_SINGLETON;
@@ -30,9 +40,9 @@ export abstract class ResultFactory {
   /**
    * Creates a Result Pattern OkResult (does not log).
    */
-  static ok(): OkResult<void>;
-  static ok<TOkValue>(okValue: TOkValue): OkResult<TOkValue>;
-  static ok<TOkValue>(okValue?: TOkValue): OkResult<TOkValue> | Readonly<OkResult<void>> {
+  static ok(): AbstractOkResult<void>;
+  static ok<TOkValue>(okValue: TOkValue): AbstractOkResult<TOkValue>;
+  static ok<TOkValue>(okValue?: TOkValue): AbstractOkResult<TOkValue> | Readonly<AbstractOkResult<void>> {
     if (arguments.length === 0) {
       return this._okUndefinedSingleton;
     }
@@ -41,7 +51,7 @@ export abstract class ResultFactory {
       return this._okUndefinedSingleton;
     }
 
-    return new OkResult<TOkValue>(okValue);
+    return this._createOkResult<TOkValue>(okValue);
   }
 
   /**
@@ -122,7 +132,7 @@ export abstract class ResultFactory {
     }
 
     // Sync path from here on.
-    const firstValueAsResult = firstValue as OkResult<TInferredOkValue> | ErrorResult<TInferredErrorDetails>;
+    const firstValueAsResult = firstValue as AbstractOkResult<TInferredOkValue> | AbstractErrorResult<TInferredErrorDetails>;
     if (firstValueAsResult.isError) {
       return firstValueAsResult;
     }
@@ -132,7 +142,7 @@ export abstract class ResultFactory {
     
     for (let next = iterator.next(); !next.done; next = iterator.next()) {
       // NOTE: We know this is a Result because we are in the sync path.
-      const result = next.value as OkResult<TInferredOkValue> | ErrorResult<TInferredErrorDetails>;
+      const result = next.value as AbstractOkResult<TInferredOkValue> | AbstractErrorResult<TInferredErrorDetails>;
       if (result.isError) {
         return result;
       }
@@ -236,7 +246,7 @@ export abstract class ResultFactory {
     const values: TInferredOkValue[] = [];
     const errors: TInferredErrorDetails[] = [];
 
-    const firstValueAsResult = firstValue as OkResult<TInferredOkValue> | ErrorResult<TInferredErrorDetails>;
+    const firstValueAsResult = firstValue as AbstractOkResult<TInferredOkValue> | AbstractErrorResult<TInferredErrorDetails>;
     if (firstValueAsResult.isOk) {
       values.push(firstValueAsResult.value);
     } else {
@@ -245,7 +255,7 @@ export abstract class ResultFactory {
 
     for (let next = iterator.next(); !next.done; next = iterator.next()) {
       // NOTE: We know this is a Result because we are in the sync path.
-      const result = next.value as OkResult<TInferredOkValue> | ErrorResult<TInferredErrorDetails>;
+      const result = next.value as AbstractOkResult<TInferredOkValue> | AbstractErrorResult<TInferredErrorDetails>;
       if (result.isOk) {
         values.push(result.value);
       } else {

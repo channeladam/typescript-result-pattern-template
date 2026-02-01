@@ -5,16 +5,12 @@ import type { StandardLogPropertiesCore } from '../logging/logging.types';
 import type { MaybePromise } from '../objects/object.types';
 
 // Results (type only to avoid circular dependencies)
-import type { ErrorResult } from './error-result';
-import type { OkResult } from './ok-result';
-import type { ResultLikePromise } from './result-like-promise';
+import type { AbstractErrorResult } from './abstract-error-result';
+import type { AbstractOkResult } from './abstract-ok-result';
+import type { AbstractResultLikePromise } from './abstract-result-like-promise';
 
 // Error Result Details (type only to avoid circular dependencies)
 import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
-import type { AssertionFailedErrorResultDetails } from './error-result-details/assertion-failed-error-result-details';
-import type { ShortCircuitedErrorResultDetails } from './error-result-details/short-circuited-error-result-details';
-import type { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
-import type { UserErrorResultDetails } from './error-result-details/user-error-result-details';
 
 // Utilities
 import { ResultFactory } from './result-factory';
@@ -41,28 +37,19 @@ export type AllCustomErrorResultDetails = AllCustomErrorResultDetailsBase extend
 /**
  * A union of all the ErrorResultDetails types.
  */
-export type AllErrorResultDetails = AllStandardErrorResultDetails | AllCustomErrorResultDetails;
-
-/**
- * A union of all the out of the box ErrorResultDetails types.
- */
-type AllStandardErrorResultDetails =
-  | AssertionFailedErrorResultDetails
-  | ShortCircuitedErrorResultDetails
-  | TechnicalErrorResultDetails
-  | UserErrorResultDetails;
+export type AllErrorResultDetails = AllCustomErrorResultDetails;
 
 /**
  * A factory function to create an `ErrorResult`.
  */
-export type ErrorResultFactory<TErrorDetails extends AbstractErrorResultDetails> = (err: unknown) => ErrorResult<TErrorDetails>;
+export type ErrorResultFactory<TErrorDetails extends AbstractErrorResultDetails> = (err: unknown) => AbstractErrorResult<TErrorDetails>;
 
 /**
  * A namespace for Result types.
  */
 export namespace Result {
-  export type Ok<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never> = OkResult<TOkValue, TErrorDetails>;
-  export type Error<TErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TOkValue = never> = ErrorResult<TErrorDetails, TOkValue>; 
+  export type Ok<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never> = AbstractOkResult<TOkValue, TErrorDetails>;
+  export type Error<TErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TOkValue = never> = AbstractErrorResult<TErrorDetails, TOkValue>; 
 }
 
 /**
@@ -126,21 +113,10 @@ export type AsyncResultLike<TOkValue, TErrorDetails extends AbstractErrorResultD
   Promise<ResultLike<TOkValue, TErrorDetails>>;
 
 /**
- * Match handlers for all the error details classes.
- */
-export interface StandardErrorDetailsMatchHandlers<TErrorDetails extends AbstractErrorResultDetails, TErrorReturn> {
-  // apiError?: (error: Extract<TErrorDetails, ApiErrorResultDetails>) => TErrorReturn;
-  assertionFailedError?: (error: Extract<TErrorDetails, AssertionFailedErrorResultDetails>) => TErrorReturn;
-  technicalError?: (error: Extract<TErrorDetails, TechnicalErrorResultDetails>) => TErrorReturn;
-  userError?: (error: Extract<TErrorDetails, UserErrorResultDetails>) => TErrorReturn;
-  shortCircuitedError?: (error: Extract<TErrorDetails, ShortCircuitedErrorResultDetails>) => TErrorReturn;
-};
-
-/**
  * Match handlers for a `Result`.
  */
 export type MatchHandlers<TOkValue, TErrorDetails extends AbstractErrorResultDetails, TNextOkValue, TErrorReturn> =
-  StandardErrorDetailsMatchHandlers<TErrorDetails, TErrorReturn> & {
+  {
     ok: (value: TOkValue) => TNextOkValue;
     error: (error: TErrorDetails) => TErrorReturn;
   };
@@ -149,7 +125,7 @@ export type MatchHandlers<TOkValue, TErrorDetails extends AbstractErrorResultDet
  * Match handlers for a `Result` with a default error result factory.
  */
 export type MatchCatchDefaultHandlers<TOkValue, TErrorDetails extends AbstractErrorResultDetails, TNextOkValue, TErrorReturn> =
-  StandardErrorDetailsMatchHandlers<TErrorDetails, TErrorReturn> & {
+  {
     ok: (value: TOkValue) => TNextOkValue;
     error: (error: TErrorDetails) => TErrorReturn;
   };
@@ -163,7 +139,7 @@ export type MatchCatchHandlers<
   TNextOkValue,
   TNextErrorDetails extends AbstractErrorResultDetails,
   TOnErrorReturn
-> = StandardErrorDetailsMatchHandlers<TErrorDetails, TOnErrorReturn> & {
+> = {
   ok: (value: TOkValue) => TNextOkValue;
   okErrorResultFactory: ErrorResultFactory<TNextErrorDetails>;
   error: (error: TErrorDetails) => TOnErrorReturn;
@@ -304,32 +280,32 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
    * @param logProperties The log properties to use for logging if the onOk callback throws an error. 
    * @param onOk The callback to call if the result is an ok result.
-   *             If the callback throws an error, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   *             If the callback throws an error, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * @param onError The callback to call if the result is an error result.
    */
   foldCatchDefault<TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => never,
     onError: (error: TErrorDetails) => TErrorReturn
-  ): void | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn;
+  ): void | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
   foldCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => Promise<TNextOkValue>,
     onError: (error: TErrorDetails) => Promise<TErrorReturn>
-  ): Promise<void | TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn>;
+  ): Promise<void | TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn>;
 
   foldCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => Promise<TNextOkValue>,
     onError: (error: TErrorDetails) => TErrorReturn
-  ): Promise<void | TNextOkValue | ErrorResult<TechnicalErrorResultDetails>> | TErrorReturn;
+  ): Promise<void | TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails>> | TErrorReturn;
 
   foldCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => TNextOkValue,
     onError: (error: TErrorDetails) => TErrorReturn
-  ): TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn;
+  ): TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
   /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
@@ -347,25 +323,25 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
     onOk: (value: TOkValue) => never,
     onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
     onError: (error: TErrorDetails) => TOnErrorReturn
-  ): void | ErrorResult<TNextErrorDetails> | TOnErrorReturn;
+  ): void | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn;
 
   foldCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     onOk: (value: TOkValue) => Promise<TNextOkValue>,
     onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
     onError: (error: TErrorDetails) => Promise<TOnErrorReturn>
-  ): Promise<TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn>;
+  ): Promise<TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn>;
 
   foldCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     onOk: (value: TOkValue) => Promise<TNextOkValue>,
     onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
     onError: (error: TErrorDetails) => TOnErrorReturn
-  ): Promise<TNextOkValue | ErrorResult<TNextErrorDetails>> | TOnErrorReturn;
+  ): Promise<TNextOkValue | AbstractErrorResult<TNextErrorDetails>> | TOnErrorReturn;
 
   foldCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     onOk: (value: TOkValue) => TNextOkValue,
     onOkErrorResultFactory: ErrorResultFactory<TNextErrorDetails>,
     onError: (error: TErrorDetails) => TOnErrorReturn
-  ): TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn;
+  ): TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn;
 
   /**
    * A named-parameter alternative to `foldNoCatch`.
@@ -394,28 +370,28 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * A named-parameter alternative to `foldCatchDefault`.
    * @param logProperties The log properties to use for logging if the handlers.ok callback throws an error.
    * @param handlers.ok The callback to call if the result is an ok result.
-   *                    If the callback throws an error, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   *                    If the callback throws an error, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
    */
   matchCatchDefault<TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, never, TErrorReturn>,
-  ): void | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn;
+  ): void | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
   matchCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, Promise<TErrorReturn>>,
-  ): Promise<TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn>;
+  ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn>;
 
   matchCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, TErrorReturn>,
-  ): Promise<TNextOkValue | ErrorResult<TechnicalErrorResultDetails>> | TErrorReturn;
+  ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails>> | TErrorReturn;
 
   matchCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: StandardLogPropertiesCore,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>,
-  ): TNextOkValue | ErrorResult<TechnicalErrorResultDetails> | TErrorReturn;
+  ): TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
   /**
    * A named-parameter alternative to `foldCatch`.
@@ -426,19 +402,19 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    */
   matchCatch<TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     handlers: MatchCatchHandlers<TOkValue, TErrorDetails, never, TNextErrorDetails, TOnErrorReturn>
-  ): void | ErrorResult<TNextErrorDetails> | TOnErrorReturn;
+  ): void | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn;
 
   matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     handlers: MatchCatchHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, TNextErrorDetails, Promise<TOnErrorReturn>>
-  ): Promise<TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn>;
+  ): Promise<TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn>;
 
   matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     handlers: MatchCatchHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, TNextErrorDetails, TOnErrorReturn>
-  ): Promise<TNextOkValue | ErrorResult<TNextErrorDetails>> | TOnErrorReturn;
+  ): Promise<TNextOkValue | AbstractErrorResult<TNextErrorDetails>> | TOnErrorReturn;
 
   matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     handlers: MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
-  ): TNextOkValue | ErrorResult<TNextErrorDetails> | TOnErrorReturn;
+  ): TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn;
 
   /**
    * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
@@ -448,16 +424,16 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * @param onOk The callback to call if the result is an ok result.
    * @returns the original result instance (for fluent chaining).
    */
-  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): AbstractResultLikePromise<TOkValue, TErrorDetails>;
 
   tapNoCatch(onOk: (value: TOkValue) => unknown): this;  
 
-  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLikePromise<TOkValue, TErrorDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | AbstractResultLikePromise<TOkValue, TErrorDetails>;
 
   /**
    * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
    * If this is an error result, this is a no-op.
-   * If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   * If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    *
    * @param logProperties The log properties to use for logging if the onOk callback throws an error.
    * @param onOk The callback to call if the result is an ok result.
@@ -466,7 +442,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   tapCatchDefault(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => Promise<unknown>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TechnicalErrorResultDetails>;
+  ): AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
 
   tapCatchDefault(
     logProperties: StandardLogPropertiesCore,
@@ -476,7 +452,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   tapCatchDefault(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => MaybePromise<unknown>
-  ): ResultLike<TOkValue, TErrorDetails | TechnicalErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | TechnicalErrorResultDetails>;
+  ): ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
 
   /**
    * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
@@ -490,7 +466,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   tapCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => Promise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
 
   tapCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => unknown,
@@ -500,7 +476,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   tapCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => MaybePromise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
 
   /**
    * Runs a side-effect on the error details if this is an error result, without transforming the error.
@@ -510,16 +486,16 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * @param onError The callback to call if the result is an error result.
    * @returns the original result instance (for fluent chaining).
    */
-  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
+  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => Promise<unknown>): AbstractResultLikePromise<TOkValue, TErrorDetails>;
 
   tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => unknown): this;
 
-  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>): this | ResultLikePromise<TOkValue, TErrorDetails>;
+  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>): this | AbstractResultLikePromise<TOkValue, TErrorDetails>;
 
   /**
    * Runs a side-effect on the error details if this is an error result, without transforming the error.
    * If this is an ok result, this is a no-op.
-   * If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   * If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    *
    * @param logProperties The log properties to use for logging if the onError callback throws an error.
    * @param onError The callback to call if the result is an error result.
@@ -528,7 +504,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   tapErrorCatchDefault(
     logProperties: StandardLogPropertiesCore,
     onError: (errorDetails: TErrorDetails) => Promise<unknown>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TechnicalErrorResultDetails>;
+  ): AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
 
   tapErrorCatchDefault(
     logProperties: StandardLogPropertiesCore,
@@ -538,7 +514,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   tapErrorCatchDefault(
     logProperties: StandardLogPropertiesCore,
     onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>
-  ): ResultLike<TOkValue, TErrorDetails | TechnicalErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | TechnicalErrorResultDetails>;
+  ): ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
 
   /**
    * Runs a side-effect on the error details if this is an error result, without transforming the error.
@@ -552,7 +528,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Promise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
 
   tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => unknown,
@@ -562,7 +538,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
 
   /**
    * Map to transform the ok value of the result, leaving errors unchanged.
@@ -572,30 +548,30 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    */
   mapNoCatch(onOk: (value: TOkValue) => never): ResultLike<void, TErrorDetails>;
 
-  mapNoCatch<TNextOkValue>(onOk: (value: TOkValue) => Promise<TNextOkValue>): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails>;
+  mapNoCatch<TNextOkValue>(onOk: (value: TOkValue) => Promise<TNextOkValue>): AbstractResultLikePromise<Awaited<TNextOkValue>, TErrorDetails>;
 
   mapNoCatch<TNextOkValue>(onOk: (value: TOkValue) => TNextOkValue): ResultLike<TNextOkValue, TErrorDetails>;
 
   /**
    * Map to transform the ok value of the result, leaving errors unchanged.
    * NOTE: In an ok result, the implementation always calls the given function.
-   *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * NOTE: In an error result, the implementation always retypes the Result to a different ok value type.
    */
   mapCatchDefault(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => never
-  ): ResultLike<void, TErrorDetails | TechnicalErrorResultDetails>;
+  ): ResultLike<void, TErrorDetails | AbstractErrorResultDetails>;
 
   mapCatchDefault<TNextOkValue>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => Promise<TNextOkValue>
-  ): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails | TechnicalErrorResultDetails>;
+  ): AbstractResultLikePromise<Awaited<TNextOkValue>, TErrorDetails | AbstractErrorResultDetails>;
 
   mapCatchDefault<TNextOkValue>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => TNextOkValue
-  ): ResultLike<TNextOkValue, TErrorDetails | TechnicalErrorResultDetails>;
+  ): ResultLike<TNextOkValue, TErrorDetails | AbstractErrorResultDetails>;
 
   /**
    * Map to transform the ok value of the result, leaving errors unchanged.
@@ -616,7 +592,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   mapCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => Promise<TNextOkValue>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>,
-  ): ResultLikePromise<Awaited<TNextOkValue>, TNextErrorDetails | TErrorDetails>;
+  ): AbstractResultLikePromise<Awaited<TNextOkValue>, TNextErrorDetails | TErrorDetails>;
 
   mapCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => TNextOkValue,
@@ -629,7 +605,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    */
   mapErrorNoCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Promise<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
 
   mapErrorNoCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => TNextErrorDetails
@@ -637,17 +613,17 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
 
   /**
    * Map to transform an error result to a different error details type, leaving successes unchanged.
-   * If the mapper throws, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   * If the mapper throws, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    */
   mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     logProperties: StandardLogPropertiesCore,
     onError: (errorDetails: TErrorDetails) => Promise<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | TechnicalErrorResultDetails>;
+  ): AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     logProperties: StandardLogPropertiesCore,
     onError: (errorDetails: TErrorDetails) => TNextErrorDetails
-  ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails | TechnicalErrorResultDetails>;
+  ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   /**
    * Map to transform an error result to a different error details type, leaving successes unchanged.
@@ -656,7 +632,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   mapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Promise<TNextErrorDetails>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
+  ): AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
 
   mapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => TNextErrorDetails,
@@ -675,7 +651,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
 
   andThenNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => Promise<Result<TNextOkValue, TNextErrorDetails>>
-  ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails>;
+  ): AbstractResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails>;
 
   andThenNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => Result<TNextOkValue, TNextErrorDetails>
@@ -684,23 +660,23 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.
    * NOTE: In an ok result, the implementation always calls the given function.
-   *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * NOTE: In an error result, the implementation always returns the current error details - the same as map(). 
    */
   andThenCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => never,
-  ): ResultLike<void, TErrorDetails | TNextErrorDetails | TechnicalErrorResultDetails>;
+  ): ResultLike<void, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => Promise<Result<TNextOkValue, TErrorDetails | TNextErrorDetails>>,
-  ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails | TechnicalErrorResultDetails>;
+  ): AbstractResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     logProperties: StandardLogPropertiesCore,
     onOk: (value: TOkValue) => Result<TNextOkValue, TErrorDetails | TNextErrorDetails>,
-  ): ResultLike<TNextOkValue, TErrorDetails | TNextErrorDetails | TechnicalErrorResultDetails>;
+  ): ResultLike<TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.
@@ -716,7 +692,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   andThenCatch<TNextOkValue, TNextOkErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => Promise<Result<TNextOkValue, TNextOkErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
-  ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>;
+  ): AbstractResultLikePromise<TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>;
 
   andThenCatch<TNextOkValue, TNextOkErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onOk: (value: TOkValue) => Result<TNextOkValue, TNextOkErrorDetails>,
@@ -733,7 +709,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    */
   orElseNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Promise<Result<TNextOkValue, TNextErrorDetails>>,
-  ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails>;
+  ): AbstractResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails>;
 
   orElseNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Result<TNextOkValue, TNextErrorDetails>,
@@ -745,17 +721,17 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * This can be used to perform compensation actions when an error result is encountered.
    * NOTE: In an ok result, the implementation simply retypes the current ok result instance to a different error type - same as mapError().
    * NOTE: In an error result, the implementation always calls the given function.
-   *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and a TechnicalErrorResult is returned.
+   *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    */
   orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     logProperties: StandardLogPropertiesCore,
     onError: (errorDetails: TErrorDetails) => Promise<Result<TNextOkValue, TNextErrorDetails>>,
-  ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TechnicalErrorResultDetails>;
+  ): AbstractResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     logProperties: StandardLogPropertiesCore,
     onError: (errorDetails: TErrorDetails) => Result<TNextOkValue, TNextErrorDetails>,
-  ): ResultLike<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TechnicalErrorResultDetails>;
+  ): ResultLike<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.
@@ -768,7 +744,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
   orElseCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Promise<Result<TNextOkValue, TNextErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
-  ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
+  ): AbstractResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
 
   orElseCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Result<TNextOkValue, TNextErrorDetails>,

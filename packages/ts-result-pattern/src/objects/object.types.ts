@@ -29,6 +29,11 @@ export type AssertNever<T extends never> = T;
 export type Constructor<TReturn> = abstract new (...args: any[]) => TReturn;
 
 /**
+ * Type alias for a concrete constructor (cannot be abstract).
+ */
+export type ConcreteConstructor<TReturn> = new (...args: any[]) => TReturn;
+
+/**
  * Type alias for a function.
  */
 export type AnyFunction<TReturn = any> = (...args: any[]) => TReturn;

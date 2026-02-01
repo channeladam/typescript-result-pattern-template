@@ -1,21 +1,23 @@
 import assert from 'node:assert/strict';
+
 import { describe, test, mock, beforeEach, afterEach, type Mock } from 'node:test';
 
 // Results
-import { OkResult } from './ok-result';
-import { ErrorResult } from './error-result';
-import type { AllErrorResultDetails } from './result.types';
+import { AbstractOkResult } from '../../src/results/abstract-ok-result';
+import { AbstractErrorResult } from '../../src/results/abstract-error-result';
+import type { AllErrorResultDetails } from '../../src/results/result.types';
 
 // Error Result Details
-import { TechnicalErrorResultDetails } from './error-result-details/technical-error-result-details';
-import { UserErrorResultDetails } from './error-result-details/user-error-result-details';
+import { TechnicalErrorResultDetails, UserErrorResultDetails } from '../fixtures/error-result-details';
 
 // Factories
-import { ResultFactory } from './result-factory';
+import { TestResultFactory as ResultFactory } from '../fixtures/test-result-factory';
+import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
 
 let errorSpy: Mock<(typeof console)['error']>;
 
 beforeEach(() => {
+  configureTestResultConstructors();
   errorSpy = mock.method(console, 'error', () => undefined);
 });
 
@@ -28,7 +30,7 @@ describe('OkResult', () => {
     const payload = { stuff: 'we have stuff' };
     const res = ResultFactory.ok(payload);
 
-    assert.ok(res instanceof OkResult);
+    assert.ok(res instanceof AbstractOkResult);
     assert.equal(res.isOk, true);
     assert.equal(res.isError, false);
     assert.equal(res.discriminantTag, 'OkResult');
@@ -90,7 +92,7 @@ describe('OkResult', () => {
       throw new Error('boom');
     });
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
@@ -100,7 +102,7 @@ describe('OkResult', () => {
       throw new Error('boom');
     });
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
@@ -137,7 +139,7 @@ describe('OkResult', () => {
       () => ResultFactory.userError({ context: ['tapCatch'], log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
@@ -150,7 +152,7 @@ describe('OkResult', () => {
       () => ResultFactory.userError({ context: ['tapCatch'], log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
@@ -222,7 +224,7 @@ describe('OkResult', () => {
     const res = ResultFactory.ok({ a: 1 });
     const mapped = res.mapNoCatch((v) => (v.a + 1).toString());
 
-    assert.ok(mapped instanceof OkResult);
+    assert.ok(mapped instanceof AbstractOkResult);
     assert.equal(mapped.isOk, true);
     assert.equal(mapped.discriminantTag, 'OkResult');
     assert.equal(mapped.value, '2');
@@ -232,7 +234,7 @@ describe('OkResult', () => {
     const res = ResultFactory.ok({ a: 1 });
     const mapped = await res.mapNoCatch(async (v) => (v.a + 1).toString());
 
-    assert.ok(mapped instanceof OkResult);
+    assert.ok(mapped instanceof AbstractOkResult);
     assert.equal(mapped.isOk, true);
     assert.equal(mapped.discriminantTag, 'OkResult');
     assert.equal(mapped.value, '2');
@@ -269,7 +271,7 @@ describe('OkResult', () => {
     const res = ResultFactory.ok({ a: 1 });
     const mapped = res.mapCatchDefault({ context: ['mapCatchDefault'] }, (v) => (v.a + 1).toString());
 
-    assert.ok(mapped instanceof OkResult);
+    assert.ok(mapped instanceof AbstractOkResult);
     assert.equal(mapped.value, '2');
   });
 
@@ -277,7 +279,7 @@ describe('OkResult', () => {
     const res = ResultFactory.ok({ a: 1 });
     const mapped = await res.mapCatchDefault({ context: ['mapCatchDefault'] }, async (v) => (v.a + 1).toString());
 
-    assert.ok(mapped instanceof OkResult);
+    assert.ok(mapped instanceof AbstractOkResult);
     assert.equal(mapped.value, '2');
   });
 
@@ -290,7 +292,7 @@ describe('OkResult', () => {
       },
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
@@ -303,7 +305,7 @@ describe('OkResult', () => {
       },
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
@@ -326,7 +328,7 @@ describe('OkResult', () => {
       () => ResultFactory.userError({ context: ['mapCatch'], log: false }, 'UE', 'unreachable'),
     );
 
-    assert.ok(mapped instanceof OkResult);
+    assert.ok(mapped instanceof AbstractOkResult);
     assert.equal(mapped.value, '2');
   });
 
@@ -337,7 +339,7 @@ describe('OkResult', () => {
       () => ResultFactory.userError({ context: ['mapCatch'], log: false }, 'UE', 'unreachable'),
     );
 
-    assert.ok(mapped instanceof OkResult);
+    assert.ok(mapped instanceof AbstractOkResult);
     assert.equal(mapped.value, '2');
   });
 
@@ -350,7 +352,7 @@ describe('OkResult', () => {
       () => ResultFactory.userError({ context: ['mapCatch'], log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
@@ -363,7 +365,7 @@ describe('OkResult', () => {
       () => ResultFactory.userError({ context: ['mapCatch'], log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
@@ -373,7 +375,7 @@ describe('OkResult', () => {
     const next = res.andThenNoCatch(fn);
 
     assert.equal(fn.mock.calls.length, 1);
-    assert.ok(next instanceof OkResult);
+    assert.ok(next instanceof AbstractOkResult);
     assert.equal(next.value, 2);
   });
 
@@ -383,7 +385,7 @@ describe('OkResult', () => {
     const next = await res.andThenNoCatch(fn);
 
     assert.equal(fn.mock.calls.length, 1);
-    assert.ok(next instanceof OkResult);
+    assert.ok(next instanceof AbstractOkResult);
     assert.equal(next.value, 2);
   });
 
@@ -393,7 +395,7 @@ describe('OkResult', () => {
     const next = res.andThenCatchDefault({ context: ['andThenCatchDefault'] }, fn);
 
     assert.equal(fn.mock.calls.length, 1);
-    assert.ok(next instanceof OkResult);
+    assert.ok(next instanceof AbstractOkResult);
     assert.equal(next.value, 2);
   });
 
@@ -403,7 +405,7 @@ describe('OkResult', () => {
     const next = await res.andThenCatchDefault({ context: ['andThenCatchDefault'] }, fn);
 
     assert.equal(fn.mock.calls.length, 1);
-    assert.ok(next instanceof OkResult);
+    assert.ok(next instanceof AbstractOkResult);
     assert.equal(next.value, 2);
   });
 
@@ -416,7 +418,7 @@ describe('OkResult', () => {
       },
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
@@ -429,7 +431,7 @@ describe('OkResult', () => {
       },
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
@@ -442,7 +444,7 @@ describe('OkResult', () => {
     );
 
     assert.equal(fn.mock.calls.length, 1);
-    assert.ok(next instanceof OkResult);
+    assert.ok(next instanceof AbstractOkResult);
     assert.equal(next.value, 2);
   });
 
@@ -455,7 +457,7 @@ describe('OkResult', () => {
     );
 
     assert.equal(fn.mock.calls.length, 1);
-    assert.ok(next instanceof OkResult);
+    assert.ok(next instanceof AbstractOkResult);
     assert.equal(next.value, 2);
   });
 
@@ -468,7 +470,7 @@ describe('OkResult', () => {
       () => ResultFactory.userError({ context: ['andThenCatch'], log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
@@ -481,7 +483,7 @@ describe('OkResult', () => {
       () => ResultFactory.userError({ context: ['andThenCatch'], log: false }, 'UE', 'handled'),
     );
 
-    assert.ok(out instanceof ErrorResult);
+    assert.ok(out instanceof AbstractErrorResult);
     assert.ok(out.errorDetails instanceof UserErrorResultDetails);
   });
 
@@ -494,7 +496,7 @@ describe('OkResult', () => {
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, res);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 1);
   });
 
@@ -507,7 +509,7 @@ describe('OkResult', () => {
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, res);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 1);
   });
 
@@ -520,7 +522,7 @@ describe('OkResult', () => {
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, res);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 1);
   });
 
@@ -533,7 +535,7 @@ describe('OkResult', () => {
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, res);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 1);
   });
 
@@ -549,7 +551,7 @@ describe('OkResult', () => {
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, res);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 1);
   });
 
@@ -565,7 +567,7 @@ describe('OkResult', () => {
 
     assert.equal(fn.mock.calls.length, 0);
     assert.equal(out, res);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 1);
   });
 
@@ -579,7 +581,7 @@ describe('OkResult', () => {
 
     assert.equal(mapper.mock.calls.length, 0);
     assert.equal(out, res);
-    assert.ok(out instanceof OkResult);
+    assert.ok(out instanceof AbstractOkResult);
     assert.equal(out.value, 1);
   });
 
@@ -679,7 +681,7 @@ describe('OkResult', () => {
       },
     );
 
-    assert.ok(output instanceof ErrorResult);
+    assert.ok(output instanceof AbstractErrorResult);
     assert.ok(output.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
@@ -696,7 +698,7 @@ describe('OkResult', () => {
       },
     );
 
-    assert.ok(output instanceof ErrorResult);
+    assert.ok(output instanceof AbstractErrorResult);
     assert.ok(output.errorDetails instanceof TechnicalErrorResultDetails);
   });
 
@@ -711,7 +713,7 @@ describe('OkResult', () => {
       error: () => 'unreachable',
     });
 
-    assert.ok(output instanceof ErrorResult);
+    assert.ok(output instanceof AbstractErrorResult);
     assert.ok(output.errorDetails instanceof UserErrorResultDetails);
   });
 
@@ -726,7 +728,7 @@ describe('OkResult', () => {
       error: async () => 'unreachable',
     });
 
-    assert.ok(output instanceof ErrorResult);
+    assert.ok(output instanceof AbstractErrorResult);
     assert.ok(output.errorDetails instanceof UserErrorResultDetails);
   });
 
@@ -740,7 +742,7 @@ describe('OkResult', () => {
     }
     const r3 = r2.mapNoCatch((n: number) => n + 1);
 
-    assert.ok(r3 instanceof OkResult);
+    assert.ok(r3 instanceof AbstractOkResult);
     assert.equal(r3.value, 43);
   });
 
@@ -750,20 +752,20 @@ describe('OkResult', () => {
       .andThenNoCatch(async (n: number) => ResultFactory.ok(n + 1))
       .mapNoCatch(async (n: number) => n + 1);
 
-    assert.ok(r instanceof OkResult);
+    assert.ok(r instanceof AbstractOkResult);
     assert.equal(r.value, 4);
   });
 
   test('chaining works (mixed sync and async)', async () => {
     const r1 = ResultFactory.ok(1).mapNoCatch((n) => n + 1);
     const r2 = await (r1.andThenNoCatch(async (n: number) => ResultFactory.ok(n * 2)) as unknown as Promise<unknown>);
-    const r2Result = r2 as OkResult<number> | ErrorResult<AllErrorResultDetails>;
-    if (r2Result instanceof ErrorResult) {
+    const r2Result = r2 as AbstractOkResult<number> | AbstractErrorResult<AllErrorResultDetails>;
+    if (r2Result instanceof AbstractErrorResult) {
       assert.fail('expected ok');
     }
     const r3 = r2Result.mapNoCatch((n: number) => n + 1);
 
-    assert.ok(r3 instanceof OkResult);
+    assert.ok(r3 instanceof AbstractOkResult);
     assert.equal(r3.value, 5);
   });
 
@@ -824,7 +826,7 @@ describe('OkResult', () => {
     const res = ResultFactory.ok('value');
     const voidRes = res.toVoidResult();
 
-    assert.ok(voidRes instanceof OkResult);
+    assert.ok(voidRes instanceof AbstractOkResult);
     assert.equal(voidRes.isOk, true);
     assert.equal(voidRes.discriminantTag, 'OkResult');
     assert.equal(voidRes.value, undefined);

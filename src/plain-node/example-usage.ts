@@ -4,8 +4,8 @@ import { StandardErrorResultDetailsDiscriminantTags } from "ts-result-pattern/sr
 import type { StandardLogProperties } from "ts-result-pattern/src/logging/logging.types";
 
 // Results
-import type { OkResult } from 'ts-result-pattern/src/results/ok-result';
-import { ErrorResult } from 'ts-result-pattern/src/results/error-result';
+import type { AbstractOkResult } from 'ts-result-pattern/src/results/abstract-ok-result';
+import { AbstractErrorResult } from 'ts-result-pattern/src/results/error-result';
 
 // Error Details
 import { ApiErrorResultDetails } from "ts-result-pattern/src/results/error-result-details/api-error-result-details";
@@ -185,7 +185,7 @@ class MyService {
       context: [...contextPrefix, this.foldExamples.name],
     };
 
-    const okResult: OkResult<number> = Result.ok(42);
+    const okResult: AbstractOkResult<number> = Result.ok(42);
     const someResult: Result<BlahType> = this._fakeSuccessfulOperation('42');
 
     await someResult.foldNoCatch(
@@ -197,13 +197,13 @@ class MyService {
       },
     );
 
-    const foldedValue1: number | ErrorResult<TechnicalErrorResultDetails, never> = okResult.foldCatchDefault(logProperties, (ok) => ok, (error) => error);
-    if (foldedValue1 instanceof ErrorResult) {
+    const foldedValue1: number | AbstractErrorResult<TechnicalErrorResultDetails, never> = okResult.foldCatchDefault(logProperties, (ok) => ok, (error) => error);
+    if (foldedValue1 instanceof AbstractErrorResult) {
       const errorDetails1 = foldedValue1.errorDetails;
     }
 
-    const foldedValue2: void | ErrorResult<TechnicalErrorResultDetails, never> = okResult.foldCatchDefault(logProperties, (ok) => { if (ok === 40) throw new Error('boom'); }, (error) => error);
-    if (foldedValue2 instanceof ErrorResult) {
+    const foldedValue2: void | AbstractErrorResult<TechnicalErrorResultDetails, never> = okResult.foldCatchDefault(logProperties, (ok) => { if (ok === 40) throw new Error('boom'); }, (error) => error);
+    if (foldedValue2 instanceof AbstractErrorResult) {
       const errorDetails2 = foldedValue2.errorDetails;
     }
   }
@@ -216,7 +216,7 @@ class MyService {
       context: [...contextPrefix, this.matchExamples.name],
     };
 
-    const okResult: OkResult<number> = Result.ok(42);
+    const okResult: AbstractOkResult<number> = Result.ok(42);
     const someResult: Result<BlahType> = this._fakeSuccessfulOperation('42');
 
     const voidMatch: void = await someResult.matchNoCatch({
@@ -228,7 +228,7 @@ class MyService {
       },
     });
 
-    const matchedValue1: number | ErrorResult<TechnicalErrorResultDetails, never> = okResult.matchCatchDefault(logProperties, {
+    const matchedValue1: number | AbstractErrorResult<TechnicalErrorResultDetails, never> = okResult.matchCatchDefault(logProperties, {
       ok: (value) => {
         if (value === 42) {
           throw new Error('boom');
@@ -239,11 +239,11 @@ class MyService {
       shortCircuitedError: () => -3,
       error: () => -1,
     });
-    if (matchedValue1 instanceof ErrorResult) {
+    if (matchedValue1 instanceof AbstractErrorResult) {
       LOG.error(logProperties, matchedValue1.errorDetails.formatErrorResult());
     }
 
-    const matchedValue2: number | ErrorResult<UserErrorResultDetails, never> = okResult.matchCatch({
+    const matchedValue2: number | AbstractErrorResult<UserErrorResultDetails, never> = okResult.matchCatch({
       ok: (value) => {
         if (value === 42) {
           throw new Error('boom');
@@ -255,7 +255,7 @@ class MyService {
       shortCircuitedError: () => -3,
       error: () => -1,
     });
-    if (matchedValue2 instanceof ErrorResult) {
+    if (matchedValue2 instanceof AbstractErrorResult) {
       LOG.error(logProperties, matchedValue2.errorDetails.formatErrorResult());
     }
   }

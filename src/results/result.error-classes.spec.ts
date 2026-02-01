@@ -17,14 +17,14 @@ const correlationId = 'corr-1';
 const errorInstanceId = 'err-1';
 
 describe('Error Result Classes', () => {
-  test('AbstractErrorResultDetails.formatErrorResult returns formatted string', () => {
+  test('CustomAbstractErrorResultDetails.formatErrorResult returns formatted string', () => {
     const err = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 'TE', errorMessage: 'boom' });
     const s = err.formatErrorResult();
     const formattedContext = LogMessageUtils.formatStandardCallerContext(context);
     assert.equal(s, `${formattedContext} - TE - boom`);
   });
 
-  test('AbstractErrorResultDetails.formatErrorResult supports numeric errorCode', () => {
+  test('CustomAbstractErrorResultDetails.formatErrorResult supports numeric errorCode', () => {
     const err = new TechnicalErrorResultDetails({ context, correlationId, errorInstanceId, errorCode: 1001, errorMessage: 'boom' });
     const s = err.formatErrorResult();
     const formattedContext = LogMessageUtils.formatStandardCallerContext(context);

@@ -11,5 +11,6 @@
     "src/**/*.ts",
     "configuration.ts",
     "index.ts",
+    "tests/**/*.spec.ts"
   ]
 }

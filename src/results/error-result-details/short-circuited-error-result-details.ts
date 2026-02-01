@@ -1,17 +1,17 @@
 // Types
-import type { ErrorResultDetailsConstructorOptions } from '../result.types';
+import type { ErrorResultDetailsConstructorOptions } from '../error-result-details.types';
 import { ErrorResultDetailsDiscriminantTags } from '../error-result-details.types';
 
 // Errors
-import { AbstractErrorResultDetails } from './custom-abstract-error-result-details';
+import { CustomAbstractErrorResultDetails } from './custom-abstract-error-result-details';
 
 // Utilities
-import { ObjectUtils } from '../../objects/object.utilities';
+import { ObjectUtils } from '../../primitives/object.utilities';
 
 /**
  * An expected, non-critical error result that indicates that functionality was skipped/short-circuited for an expected reason.
  */
-export class ShortCircuitedErrorResultDetails extends AbstractErrorResultDetails {
+export class ShortCircuitedErrorResultDetails extends CustomAbstractErrorResultDetails {
   override readonly discriminantTag = ErrorResultDetailsDiscriminantTags.ShortCircuitedError;
   override readonly name = ShortCircuitedErrorResultDetails.name;
 

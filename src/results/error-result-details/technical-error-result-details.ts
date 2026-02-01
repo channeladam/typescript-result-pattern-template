@@ -1,17 +1,17 @@
 // Types
-import type { ErrorResultDetailsConstructorOptions } from '../result.types';
+import type { ErrorResultDetailsConstructorOptions } from '../error-result-details.types';
 import { ErrorResultDetailsDiscriminantTags } from '../error-result-details.types';
 
 // Errors
-import { AbstractErrorResultDetails } from './abstract-error-result-details';
+import { CustomAbstractErrorResultDetails } from './custom-abstract-error-result-details';
 
 // Utilities
-import { ObjectUtils } from '../../objects/object.utilities';
+import { ObjectUtils } from '../../primitives/object.utilities';
 
 /**
  * An error result that represents a general technical error.
  */
-export class TechnicalErrorResultDetails extends AbstractErrorResultDetails {
+export class TechnicalErrorResultDetails extends CustomAbstractErrorResultDetails {
   override readonly discriminantTag = ErrorResultDetailsDiscriminantTags.TechnicalError;
   override readonly name = TechnicalErrorResultDetails.name;
 
@@ -30,4 +30,3 @@ export class TechnicalErrorResultDetails extends AbstractErrorResultDetails {
     super(options);
   }
 }
-

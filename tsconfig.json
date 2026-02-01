@@ -10,5 +10,8 @@
       "path": "./packages/ts-result-pattern-nestjs"
     }
   ],
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.spec.ts"
+  ]
 }
