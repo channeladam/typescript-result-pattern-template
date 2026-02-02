@@ -1,6 +1,6 @@
-import type { NotError } from "ts-result-pattern/src/objects/object.types";
+import type { ErrorMessageOrObject  as ErrorMessageOrObjectImport } from "ts-result-pattern";
 
 /**
  * A type that can be used to represent an error message.
  */
-export type ErrorMessage = string | Error | NotError<Record<string, unknown>> | unknown | undefined;
+export type ErrorMessageOrObject = ErrorMessageOrObjectImport;

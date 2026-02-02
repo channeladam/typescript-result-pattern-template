@@ -1,6 +1,6 @@
 // Types
 import type { MaybePromise } from "../objects/object.types";
-import type { AllErrorResultDetails, AsyncResultLike, ResultLike } from "./result.types";
+import type { AsyncResultLike, ResultLike } from "./result.types";
 
 // Error Results
 import type { AbstractErrorResultDetails } from "./error-result-details/abstract-error-result-details";
@@ -15,7 +15,7 @@ export abstract class ResultUtils {
   /**
    * Determines if the given value is a synchronous Result (and narrows the type).
    */
-  static isSyncResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+  static isSyncResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails>(
     value: MaybePromise<ResultLike<TOkValue, TErrorDetails>>
   ): value is ResultLike<TOkValue, TErrorDetails> {
     return !ObjectUtils.isPromiseLike(value);
@@ -24,7 +24,7 @@ export abstract class ResultUtils {
   /**
    * Determines if the given value is an AsyncResult (and narrows the type).
    */
-  static isAsyncResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails = AllErrorResultDetails>(
+  static isAsyncResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails>(
     value: MaybePromise<ResultLike<TOkValue, TErrorDetails>>
   ): value is AsyncResultLike<TOkValue, TErrorDetails> {
     return ObjectUtils.isPromiseLike(value);

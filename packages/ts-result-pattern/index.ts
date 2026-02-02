@@ -12,6 +12,7 @@ export type {
 export type {
   AsyncResult,
   AsyncResultLike,
+  ErrorMessageOrObject,
   ErrorResultFactory,
   LogPropertiesDictionary,
   MatchCatchDefaultHandlers,
@@ -22,6 +23,10 @@ export type {
   ResultLike,
   ResultOperations,
 } from './src/results/result.types';
+
+export {
+  ERROR_RESULT_DETAILS_NOT_ROUTED,
+} from './src/results/error-result-details.types';
 
 export { ResultFactory } from './src/results/result-factory';
 

@@ -3,16 +3,15 @@ import type { AbstractErrorResultDetails } from './error-result-details/abstract
 import type { MaybePromise } from '../objects/object.types';
 
 // Results
-import { Result, type ErrorResultFactory, type MatchCatchDefaultHandlers, type MatchCatchHandlers, type MatchHandlers, type ResultLike, type ResultOperations, type LogPropertiesDictionary } from './result.types';
-import { ResultDiscriminantTags } from './result.values';
+import { AbstractResult } from './abstract-result';
 import { AbstractResultLikePromise } from './abstract-result-like-promise';
+import { ERROR_RESULT_DETAILS_NOT_ROUTED } from './error-result-details.types';
+import { Result, type ErrorResultFactory, type MatchCatchDefaultHandlers, type MatchCatchHandlers, type MatchHandlers, type ResultLike, type ResultOperations, type LogPropertiesDictionary, type ErrorMessageOrObject } from './result.types';
+import { ResultDiscriminantTags } from './result.values';
 
 // Utilities
 import { getResultConstructors } from 'configuration';
 import { ObjectUtils } from '../objects/object.utilities';
-
-// Results
-import { AbstractResult } from './abstract-result';
 
 /**
  * Instantiates a new `ErrorResult` using the configured ErrorResult constructor.
@@ -39,8 +38,6 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   override readonly isOk = false as const; // NOTE: this also is a discriminant tag.
   readonly errorDetails: TErrorDetails;
 
-  protected static readonly _NOT_ROUTED = Symbol('AbstractErrorResult.NOT_ROUTED');
-
   /**
    * Instantiates a new `ErrorResult`.
    * @param errorDetails 
@@ -52,11 +49,32 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
 
   /**
    * Dispatches a custom error handler for the given discriminant tag, if registered.
-   * @returns the result of the custom error handler if a handler is registered, or `AbstractErrorResult._NOT_ROUTED` if no handler is registered.
+   * @returns the result of the custom error handler if a handler is registered, or `AbstractErrorResult.ERROR_RESULT_DETAILS_NOT_ROUTED` if no handler is registered.
    */
-  protected abstract _dispatchCustomErrorHandler<TErrorReturn>(
+  protected abstract dispatchCustomErrorHandler<TErrorReturn>(
     handlers: MatchHandlers<TOkValue, TErrorDetails, MaybePromise<unknown>, MaybePromise<TErrorReturn>>,
-  ): MaybePromise<TErrorReturn> | typeof AbstractErrorResult._NOT_ROUTED;
+  ): MaybePromise<TErrorReturn> | typeof ERROR_RESULT_DETAILS_NOT_ROUTED;
+
+  /**
+   * Creates an error result to be returned from `tapErrorCatchDefault` if the onOk callback throws an error.
+   * @param logProperties The log properties to use for logging if the onOk callback throws an error.
+   * @param error The error that was thrown by the onOk callback.
+   */
+  protected abstract createTapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesDictionary>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails>;
+
+  /**
+   * Creates an error result to be returned from `mapErrorCatchDefault` if the onError callback throws an error.
+   * @param logProperties The log properties to use for logging if the onError callback throws an error.
+   * @param error The error that was thrown by the onError callback.
+   */
+  protected abstract createMapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesDictionary>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails>;
+
+  /**
+   * Creates an error result to be returned from `orElseCatchDefault` if the onError callback throws an error.
+   * @param logProperties The log properties to use for logging if the onError callback throws an error.
+   * @param error The error that was thrown by the onError callback.
+   */
+  protected abstract createOrElseCatchDefaultErrorResult<TLogProperties extends LogPropertiesDictionary>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails>;
 
   /**
    * @returns the result as a tuple of [value, errorDetails].
@@ -228,35 +246,44 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    *             If the callback throws an error, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * @param onError The callback to call if the result is an error result.
    */
-  abstract foldCatchDefault<TErrorReturn>(
+  foldCatchDefault<TErrorReturn>(
     _logProperties: LogPropertiesDictionary,
-    _onOk: (value: TOkValue) => never,
+    onOk: (value: TOkValue) => never,
     onError: (error: TErrorDetails) => TErrorReturn
   ): void | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
-  abstract foldCatchDefault<TNextOkValue, TErrorReturn>(
+  foldCatchDefault<TNextOkValue, TErrorReturn>(
     _logProperties: LogPropertiesDictionary,
     _onOk: (value: TOkValue) => Promise<TNextOkValue>,
     onError: (error: TErrorDetails) => Promise<TErrorReturn>
   ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn>;
 
-  abstract foldCatchDefault<TNextOkValue, TErrorReturn>(
+  foldCatchDefault<TNextOkValue, TErrorReturn>(
     _logProperties: LogPropertiesDictionary,
     _onOk: (value: TOkValue) => Promise<TNextOkValue>,
-    onError: (error: TErrorDetails) => TErrorReturn
-  ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails>> | TErrorReturn;    
+    _onError: (error: TErrorDetails) => TErrorReturn
+  ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails>> | TErrorReturn;
 
-  abstract foldCatchDefault<TNextOkValue, TErrorReturn>(
+  foldCatchDefault<TNextOkValue, TErrorReturn>(
     _logProperties: LogPropertiesDictionary,
     _onOk: (value: TOkValue) => TNextOkValue,
     onError: (error: TErrorDetails) => TErrorReturn
   ): TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
-  abstract foldCatchDefault<TNextOkValue, TErrorReturn>(
+  foldCatchDefault<TNextOkValue, TErrorReturn>(
     _logProperties: LogPropertiesDictionary,
     _onOk: (value: TOkValue) => MaybePromise<TNextOkValue>,
     onError: (error: TErrorDetails) => MaybePromise<TErrorReturn>
-  ): MaybePromise<void | TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn>;
+  ): MaybePromise<void | TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn> {
+    void _logProperties;
+    void _onOk;
+    const out = onError(this.errorDetails);
+    if (ObjectUtils.isPromiseLike(out)) {
+      // Ensure a native promise is returned and resolution happens in the microtask queue consistently.
+      return Promise.resolve(out);
+    }
+    return out;
+  }
 
   /**
    * A functional style method to process and unwrap a `Result` using callbacks (as opposed to using if/else branches to check isOk).
@@ -335,8 +362,8 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   matchNoCatch<TNextOkValue, TErrorReturn>(
     handlers: MatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, MaybePromise<TErrorReturn>>
   ): MaybePromise<void | TNextOkValue | TErrorReturn> {
-    const routed = this._dispatchCustomErrorHandler<TErrorReturn>(handlers);
-    if (routed !== AbstractErrorResult._NOT_ROUTED) {
+    const routed = this.dispatchCustomErrorHandler<TErrorReturn>(handlers);
+    if (routed !== ERROR_RESULT_DETAILS_NOT_ROUTED) {
       if (ObjectUtils.isPromiseLike(routed)) {
         // Ensure a native promise is returned and resolution happens in the microtask queue consistently.
         return Promise.resolve(routed);
@@ -358,30 +385,34 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    *                    If the callback throws an error, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
    */
-  abstract matchCatchDefault<TErrorReturn>(
+  matchCatchDefault<TErrorReturn>(
     logProperties: LogPropertiesDictionary,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, never, TErrorReturn>,
   ): void | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
-  abstract matchCatchDefault<TNextOkValue, TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: LogPropertiesDictionary,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, Promise<TErrorReturn>>,
   ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn>;
 
-  abstract matchCatchDefault<TNextOkValue, TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: LogPropertiesDictionary,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, TErrorReturn>,
   ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails>> | TErrorReturn;
 
-  abstract matchCatchDefault<TNextOkValue, TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn>(
     logProperties: LogPropertiesDictionary,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>,
   ): TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
-  abstract matchCatchDefault<TNextOkValue, TErrorReturn>(
-    logProperties: LogPropertiesDictionary,
+  matchCatchDefault<TNextOkValue, TErrorReturn>(
+    _logProperties: LogPropertiesDictionary,
     handlers: MatchCatchDefaultHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, MaybePromise<TErrorReturn>>,
-  ): MaybePromise<void | TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn>;
+  ): MaybePromise<void | TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn> {
+    // NOTE: we can reuse matchNoCatch here because this isError is always true and we don't need to handle ok results.
+    void _logProperties;
+    return this.matchNoCatch(handlers as MatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, MaybePromise<TErrorReturn>>);
+  }
 
   /**
    * A named-parameter alternative to `foldCatch`.
@@ -409,8 +440,8 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
     handlers: MatchCatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, TNextErrorDetails, MaybePromise<TOnErrorReturn>>
   ): MaybePromise<void | TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn> {
-    const routed = this._dispatchCustomErrorHandler<MaybePromise<TOnErrorReturn>>(handlers);
-    if (routed !== AbstractErrorResult._NOT_ROUTED) {
+    const routed = this.dispatchCustomErrorHandler<MaybePromise<TOnErrorReturn>>(handlers);
+    if (routed !== ERROR_RESULT_DETAILS_NOT_ROUTED) {
       if (ObjectUtils.isPromiseLike(routed)) {
         return Promise.resolve(routed);
       }
@@ -437,6 +468,7 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   tapNoCatch(onOk: (value: TOkValue) => unknown): this;  
 
   tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | AbstractResultLikePromise<TOkValue, TErrorDetails> {
+    // NOTE: For error results, tap methods are no-ops.
     if (ObjectUtils.isAsyncFunction(onOk)) {
       return AbstractResultLikePromise.fromResult(this);
     }
@@ -453,20 +485,27 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    * @param onOk The callback to call if the result is an ok result.
    * @returns the original result instance (for fluent chaining), or a TechnicalErrorResult if the onOk callback throws an error.
    */
-  abstract tapCatchDefault(
+  tapCatchDefault(
     logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => Promise<unknown>
   ): AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
 
-  abstract tapCatchDefault(
+  tapCatchDefault(
     logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => unknown
   ): this;
 
-  abstract tapCatchDefault(
-    logProperties: LogPropertiesDictionary,
-    onOk: (value: TOkValue) => MaybePromise<unknown>
-  ): ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapCatchDefault(
+    _logProperties: LogPropertiesDictionary,
+    _onOk: (value: TOkValue) => MaybePromise<unknown>
+  ): 
+      | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>
+      | AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails> {
+    // NOTE: For error results, tap methods are no-ops.
+    void _logProperties;
+    void _onOk;
+    return this;
+  }
 
   /**
    * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
@@ -491,7 +530,7 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
     onOk: (value: TOkValue) => MaybePromise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
   ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails> {
-    // For error results, tap methods are no-ops
+    // NOTE: For error results, tap methods are no-ops.
     if (ObjectUtils.isAsyncFunction(onOk)) {
       return AbstractResultLikePromise.fromResult(this);
     }
@@ -529,20 +568,27 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    * @param onError The callback to call if the result is an error result.
    * @returns the original result instance (for fluent chaining), or a TechnicalErrorResult if the onError callback throws an error.
    */
-  abstract tapErrorCatchDefault(
+  tapErrorCatchDefault(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => Promise<unknown>
   ): AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
 
-  abstract tapErrorCatchDefault(
+  tapErrorCatchDefault(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => unknown
   ): this;
 
-  abstract tapErrorCatchDefault(
+  tapErrorCatchDefault(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>
-  ): ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  ): 
+      | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>
+      | AbstractResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails> {
+    return this.tapErrorCatch(
+      onError,
+      (err: unknown) => this.createTapErrorCatchDefaultErrorResult(logProperties, err)
+    );
+  }
 
   /**
    * Runs a side-effect on the error details if this is an error result, without transforming the error.
@@ -599,6 +645,7 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   mapNoCatch<TNextOkValue>(_onOk: (value: TOkValue) => MaybePromise<TNextOkValue>):
       | ResultLike<void | TNextOkValue, TErrorDetails>
       | AbstractResultLikePromise<void | Awaited<TNextOkValue>, TErrorDetails> {
+    // NOTE: For error results, map methods are no-ops.
     if (ObjectUtils.isAsyncFunction(_onOk)) {
       return AbstractResultLikePromise.fromResult(this as unknown as AbstractErrorResult<TErrorDetails, Awaited<TNextOkValue>>);
     }
@@ -612,27 +659,37 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * NOTE: In an error result, the implementation always retypes the Result to a different ok value type.
    */
-  abstract mapCatchDefault(
+  mapCatchDefault(
     logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => never
   ): ResultLike<void, TErrorDetails | AbstractErrorResultDetails>;
 
-  abstract mapCatchDefault<TNextOkValue>(
+  mapCatchDefault<TNextOkValue>(
     logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => Promise<TNextOkValue>
   ): AbstractResultLikePromise<Awaited<TNextOkValue>, TErrorDetails | AbstractErrorResultDetails>;
 
-  abstract mapCatchDefault<TNextOkValue>(
+  mapCatchDefault<TNextOkValue>(
     logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => TNextOkValue
   ): ResultLike<TNextOkValue, TErrorDetails | AbstractErrorResultDetails>;
 
-  abstract mapCatchDefault<TNextOkValue>(
-    logProperties: LogPropertiesDictionary,
+  mapCatchDefault<TNextOkValue>(
+    _logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => MaybePromise<TNextOkValue>
   ):
       | ResultLike<void | TNextOkValue, TErrorDetails | AbstractErrorResultDetails>
-      | AbstractResultLikePromise<void | Awaited<TNextOkValue>, TErrorDetails | AbstractErrorResultDetails>;
+      | AbstractResultLikePromise<void | Awaited<TNextOkValue>, TErrorDetails | AbstractErrorResultDetails> {
+    // NOTE: For error results, map methods are no-ops.
+    void _logProperties;
+    if (ObjectUtils.isAsyncFunction(onOk)) {
+      return AbstractResultLikePromise.fromResult(
+        this as unknown as AbstractErrorResult<TErrorDetails | AbstractErrorResultDetails, Awaited<TNextOkValue>>
+      );
+    }
+    void onOk;
+    return this as unknown as AbstractErrorResult<TErrorDetails | AbstractErrorResultDetails, TNextOkValue>;
+  }
 
   /**
    * Map to transform the ok value of the result, leaving errors unchanged.
@@ -666,6 +723,7 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   ):
       | ResultLike<void | TOkValue, TErrorDetails | TNextErrorDetails>
       | AbstractResultLikePromise<void | TOkValue, TErrorDetails | TNextErrorDetails> {
+    // NOTE: For error results, map methods are no-ops.
     if (ObjectUtils.isAsyncFunction(_onOk)) {
       return AbstractResultLikePromise.fromResult(this);
     }
@@ -702,20 +760,28 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    * Map to transform an error result to a different error details type, leaving successes unchanged.
    * If the mapper throws, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    */
-  abstract mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
+  mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => Promise<TNextErrorDetails>
   ): AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
-  abstract mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
+  mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => TNextErrorDetails
   ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
-  abstract mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
+  mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => MaybePromise<TNextErrorDetails>
-  ): ResultLike<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails> | AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
+  ):
+      | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>
+      | AbstractResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails> {
+    const out = onError(this.errorDetails);
+    if (ObjectUtils.isPromiseLike(out)) {
+      return AbstractResultLikePromise.fromPromise(Promise.resolve(out).then((next) => this.createMapErrorCatchDefaultErrorResult(logProperties, next)));
+    }
+    return this.createMapErrorCatchDefaultErrorResult(logProperties, out);
+  }
 
   /**
    * Map to transform an error result to a different error details type, leaving successes unchanged.
@@ -773,6 +839,7 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   ):
       | ResultLike<void | TNextOkValue, TErrorDetails | TNextErrorDetails>
       | AbstractResultLikePromise<void | TNextOkValue, TErrorDetails | TNextErrorDetails> {
+    // NOTE: For error results, andThen methods are no-ops.
     if (ObjectUtils.isAsyncFunction(_onOk)) {
       return AbstractResultLikePromise.fromResult(this as unknown as AbstractErrorResult<TErrorDetails | TNextErrorDetails, TNextOkValue>);
     }
@@ -786,27 +853,36 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * NOTE: In an error result, the implementation always returns the current error details - the same as map(). 
    */
-  abstract andThenCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
+  andThenCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => never,
   ): ResultLike<void, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
-  abstract andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
+  andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => Promise<Result<TNextOkValue, TErrorDetails | TNextErrorDetails>>,
   ): AbstractResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
-  abstract andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
+  andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onOk: (value: TOkValue) => Result<TNextOkValue, TErrorDetails | TNextErrorDetails>,
   ): ResultLike<TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
-  abstract andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    logProperties: LogPropertiesDictionary,
-    onOk: (value: TOkValue) => MaybePromise<void | Result<TNextOkValue, TNextErrorDetails>>,
+  andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
+    _logProperties: LogPropertiesDictionary,
+    _onOk: (value: TOkValue) => MaybePromise<void | Result<TNextOkValue, TNextErrorDetails>>,
   ):
       | ResultLike<void | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>
-      | AbstractResultLikePromise<void | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
+      | AbstractResultLikePromise<void | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails> {
+    // NOTE: For error results, andThen methods are no-ops.
+    void _logProperties;
+    if (ObjectUtils.isAsyncFunction(_onOk)) {
+      return AbstractResultLikePromise.fromResult(this as unknown as AbstractErrorResult<TErrorDetails | TNextErrorDetails, TNextOkValue>);
+    }
+    void _onOk;
+    return this as unknown as AbstractErrorResult<TErrorDetails | TNextErrorDetails, TNextOkValue>;
+
+  }
 
   /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.
@@ -835,6 +911,7 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   ):
       | ResultLike<void | TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>
       | AbstractResultLikePromise<void | TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails> {
+    // NOTE: For error results, andThen methods are no-ops.
     if (ObjectUtils.isAsyncFunction(_onOk)) {
       return AbstractResultLikePromise.fromResult(this as unknown as AbstractErrorResult<TErrorDetails | TNextOkErrorDetails, TNextOkValue>);
     }
@@ -879,22 +956,34 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    * NOTE: In an error result, the implementation always calls the given function.
    *       If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    */
-  abstract orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
+  orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => Promise<Result<TNextOkValue, TNextErrorDetails>>,
   ): AbstractResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
-  abstract orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
+  orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => Result<TNextOkValue, TNextErrorDetails>,
   ): ResultLike<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
-  abstract orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
+  orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesDictionary,
     onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
   ):
       | ResultLike<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>
-      | AbstractResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
+      | AbstractResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails> {
+    try {
+      const out = onError(this.errorDetails);
+      if (ObjectUtils.isPromiseLike(out)) {
+        return AbstractResultLikePromise.fromPromise<TNextOkValue, TNextErrorDetails | AbstractErrorResultDetails>(
+          Promise.resolve(out).catch((err) => this.createOrElseCatchDefaultErrorResult(logProperties, err))
+        );
+      }
+      return out;
+    } catch (err) {
+      return this.createOrElseCatchDefaultErrorResult(logProperties, err);
+    }
+  }
 
   /**
    * A monadic bind / flatMap operator to sequence/chain operations that each return a Result.

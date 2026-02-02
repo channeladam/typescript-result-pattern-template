@@ -1,4 +1,4 @@
-import type { AbstractErrorResultDetails } from "src/results/error-result-details/abstract-error-result-details";
+import type { AbstractErrorResultDetails } from "ts-result-pattern";
 
 /**
  * * Constant values for all the error result details discriminant tags.
