@@ -1,7 +1,11 @@
 export {
   configureResultPattern,
-  setDefaultErrorMessage,
+  getCatchDefaultHandler,
   getDefaultErrorMessage,
+  getResultConstructors,
+  setCatchDefaultHandler,
+  setDefaultErrorMessage,
+  setResultConstructors,
   type ResultPatternOptions,
 } from './configuration';
 
@@ -15,9 +19,8 @@ export type {
   ErrorMessageOrObject,
   ErrorResultFactory,
   LogPropertiesDictionary,
-  MatchCatchDefaultHandlers,
-  MatchCatchHandlers,
   MatchHandlers,
+  MatchCatchHandlers,
   Result,
   ResultDiscriminantTag,
   ResultLike,
@@ -33,5 +36,5 @@ export { ResultFactory } from './src/results/result-factory';
 export type { AbstractErrorResultDetails } from './src/results/error-result-details/abstract-error-result-details';
 export { AbstractErrorResult } from './src/results/abstract-error-result';
 export { AbstractOkResult } from './src/results/abstract-ok-result';
-export { AbstractResultLikePromise } from './src/results/abstract-result-like-promise';
+export { ResultLikePromise } from './src/results/result-like-promise';
 export { ResultDiscriminantTags } from './src/results/result.values';
