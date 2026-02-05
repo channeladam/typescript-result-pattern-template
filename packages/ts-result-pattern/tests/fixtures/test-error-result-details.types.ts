@@ -1,6 +1,6 @@
 import type { Result } from "ts-result-pattern";
 import type { ApiErrorResultDetails } from "./test-error-result-details/api-error-result-details";
-import type { TestStandardLogProperties } from "./test-logging.types";
+import type { TestStandardLogProperties } from "./test-utilities/test-logging.types";
 
 /**
  * * Constant values for all the error result details discriminant tags.
@@ -52,6 +52,11 @@ export type ErrorResultFactoryLoggingOptions = {
    */
   log?: boolean;
 };
+
+/**
+ * All default options for creating an `error` result in the Result Factory (with logging).
+ */
+export type DefaultErrorResultFactoryOptions = TestStandardLogProperties & ErrorResultFactoryLoggingOptions;
 
 /**
  * A convenience type for `Result` with an `ApiErrorResultDetails` error details.

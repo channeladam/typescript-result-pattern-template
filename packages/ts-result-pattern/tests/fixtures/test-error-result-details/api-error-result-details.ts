@@ -1,7 +1,7 @@
 // Types
 import { TestAbstractErrorResultDetails } from './test-abstract-error-result-details';
 import { ErrorResultDetailsDiscriminantTags, type ApiErrorResultConstructorOptions, type ErrorResultDetailsConstructorOptions } from '../test-error-result-details.types';
-import type { TestStandardApiErrorResponse } from '../test-api.types';
+import type { TestStandardApiErrorResponse } from '../test-utilities/test-api.types';
 
 // Utilities
 import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';

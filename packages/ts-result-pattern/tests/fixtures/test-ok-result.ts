@@ -1,4 +1,4 @@
-import { AbstractErrorResult, type AbstractErrorResultDetails, AbstractOkResult, type ErrorMessageOrObject, type LogPropertiesDictionary } from "ts-result-pattern";
+import { AbstractErrorResult, type AbstractErrorResultDetails, AbstractOkResult, type ErrorMessageOrObject, type LogPropertiesObject } from "ts-result-pattern";
 import { TestResultFactory } from './test-result-factory';
 
 /**
@@ -12,8 +12,8 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param logProperties The log properties to use for logging if the onOk callback throws an error.
    * @param error The error that was thrown by the onOk callback.
    */
-  protected override createFoldCatchDefaultErrorResult<TLogProperties extends LogPropertiesDictionary>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError({ ...logProperties, errorCode: "FOLD_ERROR", errorMessage: (error as Error).message ?? 'Bummer' });
+  protected override createFoldCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
+    return TestResultFactory.technicalError(logProperties, "FOLD_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -21,8 +21,8 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param logProperties The log properties to use for logging if the onOk callback throws an error.
    * @param error The error that was thrown by the onOk callback.
    */
-  protected override createMatchCatchDefaultErrorResult<TLogProperties extends LogPropertiesDictionary>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError({ ...logProperties, errorCode: "MATCH_ERROR", errorMessage: (error as Error).message ?? 'Bummer' });
+  protected override createMatchCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
+    return TestResultFactory.technicalError(logProperties, "MATCH_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -30,8 +30,8 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param logProperties The log properties to use for logging if the onOk callback throws an error.
    * @param error The error that was thrown by the onOk callback.
    */
-  protected override createTapCatchDefaultErrorResult<TLogProperties extends LogPropertiesDictionary>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError({ ...logProperties, errorCode: "TAP_ERROR", errorMessage: (error as Error).message ?? 'Bummer' });
+  protected override createTapCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
+    return TestResultFactory.technicalError(logProperties, "TAP_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -39,8 +39,8 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param logProperties The log properties to use for logging if the onOk callback throws an error.
    * @param error The error that was thrown by the onOk callback.
    */
-  protected override createMapCatchDefaultErrorResult<TLogProperties extends LogPropertiesDictionary>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError({ ...logProperties, errorCode: "MAP_ERROR", errorMessage: (error as Error).message ?? 'Bummer' });
+  protected override createMapCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
+    return TestResultFactory.technicalError(logProperties, "MAP_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -48,7 +48,7 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param logProperties The log properties to use for logging if the onOk callback throws an error.
    * @param error The error that was thrown by the onOk callback.
    */
-  protected override createAndThenCatchDefaultErrorResult<TLogProperties extends LogPropertiesDictionary>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError({ ...logProperties, errorCode: "AND_THEN_ERROR", errorMessage: (error as Error).message ?? 'Bummer' });
+  protected override createAndThenCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
+    return TestResultFactory.technicalError(logProperties, "AND_THEN_ERROR", (error as Error).message ?? 'Bummer');
   }
 }

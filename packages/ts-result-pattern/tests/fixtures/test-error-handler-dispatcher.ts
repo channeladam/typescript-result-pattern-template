@@ -1,7 +1,7 @@
 // Types
 import { type AbstractErrorResultDetails, ERROR_RESULT_DETAILS_NOT_ROUTED, type MaybePromise } from "ts-result-pattern";
 import { ErrorResultDetailsDiscriminantTags, type ErrorResultDetailsDiscriminantTag } from "./test-error-result-details.types";
-import type { MatchErrorResultDetailsHandlers } from "./test-error-handler-dispatcher.types";
+import type { TestMatchErrorResultDetailsHandlers } from "./test-error-handler-dispatcher.types";
 
 // Error Result Details
 import type { ApiErrorResultDetails } from "./test-error-result-details/api-error-result-details";
@@ -47,7 +47,7 @@ const discriminantToHandlerInfo: {
  */
 export function dispatchErrorDetailsToErrorHandler<TErrorDetails extends AbstractErrorResultDetails, TErrorReturn>(
   errorDetails: TErrorDetails,
-  handlers: MatchErrorResultDetailsHandlers<TErrorDetails, TErrorReturn>
+  handlers: TestMatchErrorResultDetailsHandlers<TErrorDetails, TErrorReturn>
 ): MaybePromise<TErrorReturn> | typeof ERROR_RESULT_DETAILS_NOT_ROUTED {
 
   const info = discriminantToHandlerInfo[errorDetails.discriminantTag as ErrorResultDetailsDiscriminantTag];

@@ -1,12 +1,12 @@
 // Types
 import { getDefaultErrorMessage, type AbstractErrorResultDetails } from 'ts-result-pattern';
 import { type ErrorCode, type ErrorResultDetailsConstructorOptions, type ErrorResultDetailsDiscriminantTag } from '../test-error-result-details.types';
-import type { TestStandardCallerContext } from '../test-logging.types';
+import type { TestStandardCallerContext } from '../test-utilities/test-logging.types';
 
 // Utilities
 import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
-import { TestErrorUtils } from '../test-error.utilities';
-import { TestLogMessageUtils } from '../test-log-message.utilities';
+import { TestErrorUtils } from '../test-utilities/test-error.utilities';
+import { TestLogMessageUtils } from '../test-utilities/test-log-message.utilities';
 
 
 /**
