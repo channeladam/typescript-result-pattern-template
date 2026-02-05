@@ -18,7 +18,7 @@ export type {
   AsyncResultLike,
   ErrorMessageOrObject,
   ErrorResultFactory,
-  LogPropertiesDictionary,
+  LogPropertiesObject,
   MatchHandlers,
   MatchCatchHandlers,
   Result,
