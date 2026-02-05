@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 // Utilities
-import { ObjectUtils } from '../../src/objects/object.utilities';
+import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
 
 class Sample {
   value = 1;

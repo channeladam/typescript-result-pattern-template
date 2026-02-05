@@ -3,6 +3,9 @@ import type { NotError } from 'ts-result-pattern/src/objects/object.types';
 import type { ApiErrorResultFactoryOptionsWithoutLogging, ApiErrorResultFactoryOptions, ErrorCode, DefaultErrorResultFactoryOptions, ErrorResultDetailsConstructorOptions } from './test-error-result-details.types';
 import type { TestStandardApiErrorResponse } from './test-utilities/test-api.types';
 
+// Errors
+import { AssertionFailedError } from './test-utilities/test-errors';
+
 // Error Result Details
 import { ApiErrorResultDetails } from './test-error-result-details/api-error-result-details';
 import { AssertionFailedErrorResultDetails } from './test-error-result-details/assertion-failed-error-result-details';
@@ -11,16 +14,32 @@ import { TechnicalErrorResultDetails } from './test-error-result-details/technic
 import { UserErrorResultDetails } from './test-error-result-details/user-error-result-details';
 
 // Results
-import { ResultFactory, type ErrorMessageOrObject } from 'ts-result-pattern';
+import { ResultFactory, type ErrorMessageOrObject, type LogPropertiesObject, type ResultLike } from 'ts-result-pattern';
 import { TestErrorResult } from './test-error-result';
 
 // Utilities
-import { TestErrorUtils } from './test-utilities/test-error.utilities';
 import { LOG } from './test-utilities/test-logging.utilities';
+import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
+import { TestErrorUtils } from './test-utilities/test-error.utilities';
 
 const classContext = 'TestResultFactory';
 
 export class TestResultFactory extends ResultFactory {
+  /**
+   * Creates a Result Pattern `Result` from the given error object (and logs at the Error level).
+   */
+  static fromErrorObject(logProperties: LogPropertiesObject, err: unknown): ResultLike<never, AssertionFailedErrorResultDetails | TechnicalErrorResultDetails> {
+    if (ObjectUtils.isNullOrUndefined(err) || !ObjectUtils.isTypeOfObject(err)) {
+      return this.technicalError(logProperties, /* errorCode */ undefined, TestErrorUtils.toErrorString(err));
+    }
+
+
+    if (AssertionFailedError.isInstance(err)) {
+      return this.assertionFailedError(logProperties, /* errorCode */ undefined, err);
+    }
+
+    return this.technicalError(logProperties, /* errorCode */ undefined, TestErrorUtils.toErrorString(err));
+  }
 
   /**
    * Creates a Result Pattern TestErrorResult with ApiErrorResultDetails (does not log).
