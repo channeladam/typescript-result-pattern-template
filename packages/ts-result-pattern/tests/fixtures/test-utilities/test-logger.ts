@@ -1,11 +1,11 @@
 // Types
 import type { Logger, TestStandardLogProperties } from "./test-logging.types";
-import type { NotError } from "ts-result-pattern/src/objects/object.types";
+import type { NotError } from "ts-result-pattern";
 import type { TestStandardApiErrorResponse } from "./test-api.types";
 
 // Utilities
 import type { ErrorMessageOrObject } from "ts-result-pattern";
-import { StringUtils } from "ts-result-pattern/src/strings/string.utilities";
+import { StringUtils } from "ts-result-pattern";
 import { TestLogMessageUtils } from "./test-log-message.utilities";
 import { TestErrorUtils } from "./test-error.utilities";
 

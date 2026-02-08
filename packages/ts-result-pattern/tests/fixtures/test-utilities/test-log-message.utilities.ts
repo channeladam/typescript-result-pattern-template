@@ -2,7 +2,7 @@
 import type { TestStandardCallerContext, TestStandardLogProperties } from "./test-logging.types";
 
 // Utilities
-import { StringUtils } from "ts-result-pattern/src/strings/string.utilities";
+import { StringUtils } from "ts-result-pattern";
 
 /**
  * Log Message-related utilities.

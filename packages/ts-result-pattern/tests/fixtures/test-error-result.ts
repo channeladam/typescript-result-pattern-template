@@ -5,7 +5,7 @@ import { TestResultFactory } from './test-result-factory';
 import { dispatchErrorDetailsToErrorHandler } from './test-error-handler-dispatcher';
 
 /**
- * 
+ * An ErrorResult implementation for testing.
  */
 export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, TOkValue = never>
     extends AbstractErrorResult<TErrorDetails, TOkValue> {
@@ -26,7 +26,7 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param error The error that was thrown by the onOk callback.
    */
   protected override createTapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "TAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
+    return TestResultFactory.technicalError(logProperties, "DEFAULT_TAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -35,7 +35,7 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param error The error that was thrown by the onError callback.
    */
   protected override createMapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "MAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
+    return TestResultFactory.technicalError(logProperties, "DEFAULT_MAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -44,6 +44,6 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param error The error that was thrown by the onError callback.
    */
   protected override createOrElseCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "OR_ELSE_ERROR", (error as Error).message ?? 'Bummer');
+    return TestResultFactory.technicalError(logProperties, "DEFAULT_OR_ELSE_ERROR", (error as Error).message ?? 'Bummer');
   }
 }

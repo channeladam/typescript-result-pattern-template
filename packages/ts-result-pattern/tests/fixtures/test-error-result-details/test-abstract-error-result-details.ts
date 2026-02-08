@@ -1,10 +1,10 @@
 // Types
-import { getDefaultErrorMessage, type AbstractErrorResultDetails } from 'ts-result-pattern';
+import { type AbstractErrorResultDetails } from 'ts-result-pattern';
 import { type ErrorCode, type ErrorResultDetailsConstructorOptions, type ErrorResultDetailsDiscriminantTag } from '../test-error-result-details.types';
 import type { TestStandardCallerContext } from '../test-utilities/test-logging.types';
 
 // Utilities
-import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
+import { ObjectUtils, ResultPatternConfig } from 'ts-result-pattern';
 import { TestErrorUtils } from '../test-utilities/test-error.utilities';
 import { TestLogMessageUtils } from '../test-utilities/test-log-message.utilities';
 
@@ -62,7 +62,7 @@ export abstract class TestAbstractErrorResultDetails implements AbstractErrorRes
    * The human-readable description of the error.
    */
   get errorMessage(): string {
-    return this._errorMessage ?? getDefaultErrorMessage();
+    return this._errorMessage ?? ResultPatternConfig.getDefaultErrorMessage();
   }
 
   /**

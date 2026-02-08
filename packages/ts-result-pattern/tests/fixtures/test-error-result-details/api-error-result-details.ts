@@ -4,7 +4,7 @@ import { ErrorResultDetailsDiscriminantTags, type ApiErrorResultConstructorOptio
 import type { TestStandardApiErrorResponse } from '../test-utilities/test-api.types';
 
 // Utilities
-import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
+import { ObjectUtils } from 'ts-result-pattern';
 
 /**
  * An error result that represents an API error.

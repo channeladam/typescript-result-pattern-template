@@ -12,7 +12,6 @@
   },
   "include": [
     "src/**/*.ts",
-    "configuration.ts",
     "index.ts",
   ],
   "exclude": [

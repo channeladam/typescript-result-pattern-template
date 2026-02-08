@@ -3,7 +3,7 @@ import { TestAbstractErrorResultDetails } from './test-abstract-error-result-det
 import { ErrorResultDetailsDiscriminantTags, type ErrorResultDetailsConstructorOptions } from '../test-error-result-details.types';
 
 // Utilities
-import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
+import { ObjectUtils } from 'ts-result-pattern';
 /**
  * An expected, non-critical error result that indicates that functionality was skipped/short-circuited for an expected reason.
  */

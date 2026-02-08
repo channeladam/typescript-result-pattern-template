@@ -2,7 +2,7 @@ import { AbstractErrorResult, type AbstractErrorResultDetails, AbstractOkResult,
 import { TestResultFactory } from './test-result-factory';
 
 /**
- * 
+ * An OkResult implementation for testing.
  */
 export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never>
     extends AbstractOkResult<TOkValue, TErrorDetails> {
@@ -13,7 +13,7 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param error The error that was thrown by the onOk callback.
    */
   protected override createFoldCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "FOLD_ERROR", (error as Error).message ?? 'Bummer');
+    return TestResultFactory.technicalError(logProperties, "DEFAULT_FOLD_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -22,7 +22,7 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param error The error that was thrown by the onOk callback.
    */
   protected override createMatchCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "MATCH_ERROR", (error as Error).message ?? 'Bummer');
+    return TestResultFactory.technicalError(logProperties, "DEFAULT_MATCH_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -31,7 +31,7 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param error The error that was thrown by the onOk callback.
    */
   protected override createTapCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "TAP_ERROR", (error as Error).message ?? 'Bummer');
+    return TestResultFactory.technicalError(logProperties, "DEFAULT_TAP_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -40,7 +40,7 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param error The error that was thrown by the onOk callback.
    */
   protected override createMapCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "MAP_ERROR", (error as Error).message ?? 'Bummer');
+    return TestResultFactory.technicalError(logProperties, "DEFAULT_MAP_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -49,6 +49,6 @@ export class TestOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDet
    * @param error The error that was thrown by the onOk callback.
    */
   protected override createAndThenCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "AND_THEN_ERROR", (error as Error).message ?? 'Bummer');
+    return TestResultFactory.technicalError(logProperties, "DEFAULT_AND_THEN_ERROR", (error as Error).message ?? 'Bummer');
   }
 }

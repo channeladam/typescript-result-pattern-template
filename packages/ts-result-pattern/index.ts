@@ -11,6 +11,9 @@ export type {
   NotError
 } from './src/objects/object.types';
 
+export { ObjectUtils } from './src/objects/object.utilities';
+export { StringUtils } from './src/strings/string.utilities';
+
 export type {
   AsyncResult,
   AsyncResultLike,

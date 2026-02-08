@@ -1,4 +1,4 @@
-import { StringUtils } from "ts-result-pattern/src/strings/string.utilities";
+import { StringUtils } from "ts-result-pattern";
 
 /**
  * Error-related utility functions.

@@ -3,7 +3,7 @@ import { TestAbstractErrorResultDetails } from './test-abstract-error-result-det
 import { ErrorResultDetailsDiscriminantTags, type ErrorResultDetailsConstructorOptions } from '../test-error-result-details.types';
 
 // Utilities
-import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
+import { ObjectUtils } from 'ts-result-pattern';
 
 /**
  * An error result that can be returned when a logic guard/pre-condition fails.
