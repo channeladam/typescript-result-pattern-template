@@ -1,7 +1,7 @@
 // Types
-import type { ErrorMessage } from './error.types';
+import type { ErrorMessageOrObject } from './error.types';
 import type { NotError } from 'ts-result-pattern/src/objects/object.types';
-import type { LogPropertiesDictionary } from 'ts-result-pattern/src/results/result.types';
+import type { LogPropertiesObject } from 'ts-result-pattern/src/results/result.types';
 
 // Errors
 import { AssertionFailedError } from './assertion-failed-error';
@@ -19,7 +19,7 @@ export abstract class LogThrow {
   /**
    * Formats a message for an error.
    */
-  static formatMessage(context: string | LogPropertiesDictionary, technicalMessage: unknown, optionalParams: unknown[]) {
+  static formatMessage(context: string | LogPropertiesObject, technicalMessage: unknown, optionalParams: unknown[]) {
     const formattedContext = LogMessageUtils.formatLogPropertiesCallerContext(context);
     let formattedMessage = ErrorUtils.toErrorString(`${formattedContext} - ${technicalMessage}`);
     if (optionalParams?.length > 0) {
@@ -36,8 +36,8 @@ export abstract class LogThrow {
    * @throws {AssertionFailedError}
    */
   static assertionFailedError(
-    context: string | LogPropertiesDictionary,
-    technicalMessage?: ErrorMessage,
+    context: string | LogPropertiesObject,
+    technicalMessage?: ErrorMessageOrObject,
     ...optionalParams: NotError<unknown>[]
   ): never {
     // LOG the technical error (to a logging service for monitoring by a support team)
@@ -53,7 +53,7 @@ export abstract class LogThrow {
   //  */
   // static myBlahError(
   //   context: string | StandardLogPropertiesCore,
-  //   message?: ErrorMessage,
+  //   message?: ErrorMessageOrObject,
   //   ...optionalParams: NotError<unknown>[]
   // ): never {
   //   LOG.blah(context, message, ...optionalParams);

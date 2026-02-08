@@ -1,17 +1,17 @@
 // Types
-import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
-import type { MaybePromise } from '../objects/object.types';
+import type { AbstractErrorResultDetails } from './abstract-error-result-details';
+import type { MaybePromise } from 'src/objects/object.types';
 
 // Results
 import { AbstractResult } from './abstract-result';
-import { ResultLikePromise } from './result-like-promise';
 import { ERROR_RESULT_DETAILS_NOT_ROUTED } from './error-result-details.types';
 import { Result, type ErrorResultFactory, type MatchHandlers, type MatchCatchHandlers, type ResultLike, type ResultOperations, type LogPropertiesObject, type ErrorMessageOrObject } from './result.types';
+import { ResultLikePromise } from './result-like-promise';
 import { ResultDiscriminantTags } from './result.values';
+import { ResultPatternConfig } from 'src/config/result-pattern-config';
 
 // Utilities
-import { getResultConstructors } from 'configuration';
-import { ObjectUtils } from '../objects/object.utilities';
+import { ObjectUtils } from 'src/objects/object.utilities';
 
 /**
  * Instantiates a new `ErrorResult` using the configured ErrorResult constructor.
@@ -21,7 +21,7 @@ import { ObjectUtils } from '../objects/object.utilities';
 function createErrorResult<TErrorDetails extends AbstractErrorResultDetails, TOkValue>(
   errorDetails: TErrorDetails
 ): AbstractErrorResult<TErrorDetails, TOkValue> {
-  const { errorResultCtor } = getResultConstructors();
+  const { errorResultCtor } = ResultPatternConfig.getResultConstructors();
   return new errorResultCtor(errorDetails);
 }
 

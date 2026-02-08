@@ -1,6 +1,6 @@
 // Types
 import type { ResultDiscriminantTags } from './result.values';
-import type { Dictionary, MaybePromise, NotError } from '../objects/object.types';
+import type { MaybePromise, NotError } from 'src/objects/object.types';
 
 // Results (type only to avoid circular dependencies)
 import type { AbstractErrorResult } from './abstract-error-result';
@@ -8,7 +8,7 @@ import type { AbstractOkResult } from './abstract-ok-result';
 import type { ResultLikePromise } from './result-like-promise';
 
 // Error Result Details (type only to avoid circular dependencies)
-import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
+import type { AbstractErrorResultDetails } from './abstract-error-result-details';
 
 // Utilities
 import { ResultFactory } from './result-factory';

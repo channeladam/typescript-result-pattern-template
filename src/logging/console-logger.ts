@@ -1,4 +1,5 @@
 // Types
+import type { ErrorMessageOrObject } from "../errors/error.types";
 import type { Logger, StandardLogProperties } from "./logging.types";
 import type { NotError } from "ts-result-pattern/src/objects/object.types";
 import type { StandardApiErrorResponse } from "../apis/api.types";
@@ -162,14 +163,14 @@ export class ConsoleLogger implements Logger {
   /**
    *
    */
-  private _errorCore(prefixText: string, context: string | StandardLogProperties, message?: string | Error | Record<string, unknown> | unknown | undefined, ...optionalParams: NotError<unknown>[]): void {
+  private _errorCore(prefixText: string, context: string | StandardLogProperties, message?: ErrorMessageOrObject, ...optionalParams: NotError<unknown>[]): void {
     console.error(this._formatLogMessage(prefixText, context, message), ...optionalParams);
   }
 
   /**
    * Formats a log message into a single string.
    */
-  private _formatLogMessage(prefixText: string, context: string | StandardLogProperties, message?: string | Error | Record<string, unknown> | unknown | undefined): string {
+  private _formatLogMessage(prefixText: string, context: string | StandardLogProperties, message?: ErrorMessageOrObject): string {
     const timePrefix = new Date().toISOString();
     const formattedContext = LogMessageUtils.formatLogPropertiesCallerContext(context);
     let formatted = `${timePrefix} ${prefixText}: ${formattedContext}`;

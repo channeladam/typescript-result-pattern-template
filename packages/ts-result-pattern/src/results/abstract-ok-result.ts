@@ -1,17 +1,17 @@
 // Types
-import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
-import type { MaybePromise } from '../objects/object.types';
+import type { MaybePromise } from 'src/objects/object.types';
 
 // Utilities
-import { ObjectUtils } from '../objects/object.utilities';
-import { getResultConstructors } from '../../configuration';
+import { ObjectUtils } from 'src/objects/object.utilities';
 
 // Results
 import { AbstractResult } from './abstract-result';
-import { ResultLikePromise } from './result-like-promise';
+import type { AbstractErrorResult } from './abstract-error-result';
+import type { AbstractErrorResultDetails } from './abstract-error-result-details';
 import { Result, type ErrorResultFactory, type MatchHandlers, type MatchCatchHandlers, type ResultLike, type ResultOperations, type LogPropertiesObject, type ErrorMessageOrObject } from './result.types';
 import { ResultDiscriminantTags } from './result.values';
-import type { AbstractErrorResult } from './abstract-error-result';
+import { ResultLikePromise } from './result-like-promise';
+import { ResultPatternConfig } from 'src/config/result-pattern-config';
 
 /**
  * Instantiates a new `OkResult` using the configured OkResult constructor.
@@ -21,7 +21,7 @@ import type { AbstractErrorResult } from './abstract-error-result';
 function createOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails>(
   value: TOkValue
 ): AbstractOkResult<TOkValue, TErrorDetails> {
-  const { okResultCtor } = getResultConstructors();
+  const { okResultCtor } = ResultPatternConfig.getResultConstructors();
   return new okResultCtor(value);
 }
 

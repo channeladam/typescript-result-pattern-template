@@ -1,16 +1,16 @@
 // Types
-import type { ErrorResultFactory, MatchHandlers, MatchCatchHandlers, ResultLike, LogPropertiesObject, AsyncResultLike } from './result.types';
-import type { MaybePromise } from '../objects/object.types';
+import type { ErrorResultFactory, MatchHandlers, MatchCatchHandlers, ResultLike, LogPropertiesObject } from './result.types';
+import type { MaybePromise } from 'src/objects/object.types';
 
 // Error Result Details
-import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
+import type { AbstractErrorResultDetails } from './abstract-error-result-details';
 
 // Results
 import { Result } from './result.types';
 import { AbstractErrorResult } from './abstract-error-result';
 
 // Utilities
-import { ObjectUtils } from '../objects/object.utilities';
+import { ObjectUtils } from 'src/objects/object.utilities';
 
 /**
  * A composition-based wrapper around `Promise<ResultLike<...>>` that supports fluent async chaining.

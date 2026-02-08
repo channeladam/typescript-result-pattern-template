@@ -1,12 +1,12 @@
 // Types
-import type { MaybePromise } from "../objects/object.types";
+import type { MaybePromise } from "src/objects/object.types";
 import type { AsyncResultLike, ResultLike } from "./result.types";
 
 // Error Results
-import type { AbstractErrorResultDetails } from "./error-result-details/abstract-error-result-details";
+import type { AbstractErrorResultDetails } from "./abstract-error-result-details";
 
 // Utilities
-import { ObjectUtils } from "../objects/object.utilities";
+import { ObjectUtils } from "src/objects/object.utilities";
 
 /**
  * Result-related utility functions.

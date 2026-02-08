@@ -1,5 +1,5 @@
 // Types
-import { type AbstractErrorResultDetails, type MatchCatchDefaultHandlers, type MatchCatchHandlers, type MatchHandlers, type Result } from "ts-result-pattern";
+import { type AbstractErrorResultDetails, type MatchHandlers, type MatchCatchHandlers, type Result } from "ts-result-pattern";
 import type { StandardLogProperties } from "../logging/logging.types";
 
 // Error Result Details
@@ -42,9 +42,9 @@ export type ErrorResultDetailsDiscriminantTag = typeof ErrorResultDetailsDiscrim
 export type ErrorCode = string | number;
 
 /**
- * Options for creating an `error result details`.
+ * Common core properties for creating `error result details`. 
  */
-export type ErrorResultDetailsConstructorOptions = StandardLogProperties & {
+type ErrorResultDetailsConstructorOptionsCore = {
   /**
    * A code that represents the error.
    */
@@ -54,7 +54,12 @@ export type ErrorResultDetailsConstructorOptions = StandardLogProperties & {
    * Human-readable description of the error.
    */
   errorMessage?: string | undefined;
-}
+};
+
+/**
+ * Options for creating an `error result details`.
+ */
+export type ErrorResultDetailsConstructorOptions = ErrorResultDetailsConstructorOptionsCore & StandardLogProperties;
 
 /**
  * Options for logging when creating an `error` result in the Result Factory.
@@ -72,23 +77,12 @@ export type ErrorResultFactoryLoggingOptions = {
 export type DefaultErrorResultFactoryOptions = StandardLogProperties & ErrorResultFactoryLoggingOptions;
 
 /**
- * A symbol that represents a non-routed error result details.
- */
-export const ERROR_RESULT_DETAILS_NOT_ROUTED = Symbol('ErrorResultDetails.NOT_ROUTED');
-
-/**
  * Match handlers for a `Result`.
  */
 export type CustomMatchHandlers<TOkValue, TErrorDetails extends AbstractErrorResultDetails, TNextOkValue, TErrorReturn> =
   MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> &
   CustomErrorDetailsMatchHandlers<TErrorDetails, TErrorReturn>;
 
-/**
- * Match handlers for a `Result` with a default error result factory.
- */
-export type CustomMatchCatchDefaultHandlers<TOkValue, TErrorDetails extends AbstractErrorResultDetails, TNextOkValue, TErrorReturn> =
-  MatchCatchDefaultHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> &
-  CustomErrorDetailsMatchHandlers<TErrorDetails, TErrorReturn>;
 
 /**
  * Match handlers for a `Result` with a custom error result factory.
@@ -116,7 +110,7 @@ export type ApiResult<TOkValue> = Result<TOkValue, ApiErrorResultDetails>;
  * Options for creating an `api error` result in the Result Factory.
  * NOTE: The HttpApiProblemDetails type contains an instanceId and the title which maps to errorInstanceId and errorMessage.
  */
-export type ApiErrorResultConstructorOptions = Omit<ErrorResultDetailsConstructorOptions, 'errorInstanceId' | 'errorMessage'>;
+export type ApiErrorResultConstructorOptions = Omit<ErrorResultDetailsConstructorOptionsCore, 'errorInstanceId' | 'errorMessage'> & StandardLogProperties;
 
 /**
  * Options for creating an `api error` result in the Result Factory (with logging).

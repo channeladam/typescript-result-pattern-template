@@ -1,5 +1,5 @@
-import type { AbstractErrorResultDetails, MaybePromise } from "ts-result-pattern";
-import { ErrorResultDetailsDiscriminantTags, ERROR_RESULT_DETAILS_NOT_ROUTED, type ErrorResultDetailsDiscriminantTag } from "./error-result-details.types";
+import { ERROR_RESULT_DETAILS_NOT_ROUTED, type AbstractErrorResultDetails, type MaybePromise } from "ts-result-pattern";
+import { ErrorResultDetailsDiscriminantTags, type ErrorResultDetailsDiscriminantTag } from "./error-result-details.types";
 
 // Error Result Details
 import type { ApiErrorResultDetails } from "./error-result-details/api-error-result-details";
@@ -7,17 +7,8 @@ import type { AssertionFailedErrorResultDetails } from "./error-result-details/a
 import type { ShortCircuitedErrorResultDetails } from "./error-result-details/short-circuited-error-result-details";
 import type { TechnicalErrorResultDetails } from "./error-result-details/technical-error-result-details";
 import type { UserErrorResultDetails } from "./error-result-details/user-error-result-details";
+import type { MatchErrorResultDetailsHandlers } from "./error-handler-dispatcher.types";
 
-/**
- * A type for error result details handlers that are used in a Match.
- */
-type MatchErrorResultDetailsHandlers<TErrorDetails extends AbstractErrorResultDetails, TErrorReturn> = {
-  apiError?: (errorDetails: Extract<TErrorDetails, ApiErrorResultDetails>) => MaybePromise<TErrorReturn>;
-  assertionFailedError?: (errorDetails: Extract<TErrorDetails, AssertionFailedErrorResultDetails>) => MaybePromise<TErrorReturn>;
-  technicalError?: (errorDetails: Extract<TErrorDetails, TechnicalErrorResultDetails>) => MaybePromise<TErrorReturn>;
-  userError?: (errorDetails: Extract<TErrorDetails, UserErrorResultDetails>) => MaybePromise<TErrorReturn>;
-  shortCircuitedError?: (errorDetails: Extract<TErrorDetails, ShortCircuitedErrorResultDetails>) => MaybePromise<TErrorReturn>;
-};
 /**
  * A map of error result details discriminant tags to their corresponding handlers.
  */

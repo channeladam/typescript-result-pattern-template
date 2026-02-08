@@ -33,7 +33,6 @@ export class TestResultFactory extends ResultFactory {
       return this.technicalError(logProperties, /* errorCode */ undefined, TestErrorUtils.toErrorString(err));
     }
 
-
     if (AssertionFailedError.isInstance(err)) {
       return this.assertionFailedError(logProperties, /* errorCode */ undefined, err);
     }

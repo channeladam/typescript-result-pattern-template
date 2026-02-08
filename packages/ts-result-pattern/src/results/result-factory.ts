@@ -1,6 +1,6 @@
-import type { AbstractErrorResultDetails } from './error-result-details/abstract-error-result-details';
-import type { AsyncResult, AsyncResultLike, ErrorResultFactory, InferredAsyncErrorDetails, InferredAsyncOkValue, InferredErrorDetails, InferredOkValue, ResultLike } from './result.types';
-import type { AnyAsyncFunction, AnyFunction, MaybePromise } from '../objects/object.types';
+import type { AbstractErrorResultDetails } from './abstract-error-result-details';
+import type { AsyncResult, AsyncResultLike, ErrorResultFactory, InferredAsyncErrorDetails, InferredAsyncOkValue, InferredErrorDetails, InferredOkValue, LogPropertiesObject, ResultLike } from './result.types';
+import type { AnyAsyncFunction, AnyFunction, MaybePromise } from 'src/objects/object.types';
 import type { Result } from './result.types';
 
 // Results
@@ -8,10 +8,11 @@ import { AbstractErrorResult } from './abstract-error-result';
 import { AbstractOkResult } from './abstract-ok-result';
 
 // Config
-import { getResultConstructors } from '../../configuration';
+import { type CatchDefaultHandler } from 'src/config/result-pattern-config.types';
+import { ResultPatternConfig } from 'src/config/result-pattern-config';
 
 // Utilities
-import { ObjectUtils } from '../objects/object.utilities';
+import { ObjectUtils } from 'src/objects/object.utilities';
 import { ResultUtils } from './result.utilities';
 
 // const classContext = 'ResultFactory';
@@ -25,7 +26,7 @@ export abstract class ResultFactory {
   private static _createOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never>(
     value: TOkValue
   ): AbstractOkResult<TOkValue, TErrorDetails> {
-    const { okResultCtor } = getResultConstructors();
+    const { okResultCtor } = ResultPatternConfig.getResultConstructors();
     return new okResultCtor(value);
   }
 
@@ -35,6 +36,14 @@ export abstract class ResultFactory {
     }
 
     return this._OK_UNDEFINED_SINGLETON;
+  }
+
+  /**
+   * Creates a Result Pattern `Result` from the given error object (and logs at the Error level).
+   */
+  private static _createErrorResultFromErrorResultDetails(logProperties: LogPropertiesObject, err: unknown): ResultLike<never, AbstractErrorResultDetails> {
+    const catchDefaultHandler: CatchDefaultHandler = ResultPatternConfig.getCatchDefaultHandler();
+    return catchDefaultHandler({ logProperties, error: err });
   }
 
   /**
@@ -265,6 +274,42 @@ export abstract class ResultFactory {
     return { values, errors };
   }
 
+
+  /**
+   * Creates a Result Pattern `Result` from executing the given asynchronous function.
+   * If the function throws an error, it is caught, logged (at the Error level) and returned as an ErrorResult with the default error result details.
+   */
+  static tryCatchDefault<TOkValue>( 
+    logProperties: LogPropertiesObject,
+    fn: () => Promise<TOkValue>
+  ): AsyncResultLike<TOkValue, AbstractErrorResultDetails>;
+
+  static tryCatchDefault<TOkValue>( 
+    logProperties: LogPropertiesObject,
+    fn: () => TOkValue
+  ): ResultLike<TOkValue, AbstractErrorResultDetails>;
+
+  /** */
+  static tryCatchDefault<TOkValue>( 
+    logProperties: LogPropertiesObject,
+    fn: () => MaybePromise<TOkValue>
+  ):
+      | ResultLike<TOkValue, AbstractErrorResultDetails>
+      | AsyncResultLike<TOkValue, AbstractErrorResultDetails> {
+    try {
+      const out = fn();
+      if (ObjectUtils.isPromiseLike(out)) {
+        return (Promise.resolve(out)
+          .then((value) => ResultFactory.ok(value))
+          .catch((err: unknown) => this._createErrorResultFromErrorResultDetails(logProperties, err))
+        ) as AsyncResult<TOkValue, AbstractErrorResultDetails>;
+      }
+      return ResultFactory.ok(out);
+    } catch (err: unknown) {
+      return this._createErrorResultFromErrorResultDetails(logProperties, err);
+    }
+  }
+
   /**
    * Creates a Result Pattern `Result` from executing the given asynchronous function.
    * If the function throws an error, it is caught and the given error result factory is called.
@@ -302,6 +347,35 @@ export abstract class ResultFactory {
     } catch (err: unknown) {
       return errorResultFactory(err);
     }
+  }
+
+  /** */
+  static wrapDefault<TFunction extends AnyAsyncFunction>(
+    logProperties: LogPropertiesObject,
+    fn: TFunction
+  ): (...args: Parameters<TFunction>) => AsyncResultLike<Awaited<ReturnType<TFunction>>, AbstractErrorResultDetails>;
+
+  /**
+   * @returns a function that wraps the given function in a try-catch block. If the function throws an error, it is caught, logged at the Error level and the default error result factory is called.
+   * 
+   * @param logProperties the log properties to use when logging the error
+   * @param fn the function to wrap 
+   */
+  static wrapDefault<TFunction extends AnyFunction>(
+    logProperties: LogPropertiesObject,
+    fn: TFunction
+  ): (...args: Parameters<TFunction>) => ResultLike<ReturnType<TFunction>, AbstractErrorResultDetails>;
+
+  /** */
+  static wrapDefault<TFunction extends AnyFunction>(
+    logProperties: LogPropertiesObject,
+    fn: AnyFunction | AnyAsyncFunction
+  ): (...args: any[]) => 
+      | ResultLike<ReturnType<TFunction>, AbstractErrorResultDetails>
+      | AsyncResultLike<Awaited<ReturnType<TFunction>>, AbstractErrorResultDetails> {
+    return function wrapped(...args: Parameters<TFunction>) {
+      return ResultFactory.tryCatchDefault(logProperties, () => fn(...args));
+    };
   }
 
   /** */

@@ -1,16 +1,14 @@
 export {
-  configureResultPattern,
-  getCatchDefaultHandler,
-  getDefaultErrorMessage,
-  getResultConstructors,
-  setCatchDefaultHandler,
-  setDefaultErrorMessage,
-  setResultConstructors,
   type ResultPatternOptions,
-} from './configuration';
+} from './src/config/result-pattern-config.types';
+
+export {
+  ResultPatternConfig,
+} from './src/config/result-pattern-config';
 
 export type {
   MaybePromise,
+  NotError
 } from './src/objects/object.types';
 
 export type {
@@ -33,7 +31,7 @@ export {
 
 export { ResultFactory } from './src/results/result-factory';
 
-export type { AbstractErrorResultDetails } from './src/results/error-result-details/abstract-error-result-details';
+export type { AbstractErrorResultDetails } from './src/results/abstract-error-result-details';
 export { AbstractErrorResult } from './src/results/abstract-error-result';
 export { AbstractOkResult } from './src/results/abstract-ok-result';
 export { ResultLikePromise } from './src/results/result-like-promise';
