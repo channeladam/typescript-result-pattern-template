@@ -10,12 +10,17 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
     "test": "if ls tests/**/*.spec.ts >/dev/null 2>&1; then node --import tsx --test tests/**/*.spec.ts; else echo 'No package tests found'; fi",
     "prepublishOnly": "npm test && npm run build"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.2",
     "@types/node": "^25.0.3",
+    "eslint": "^9.39.2",
+    "globals": "^17.3.0",
     "tsx": "^4.21.0",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "typescript-eslint": "^8.55.0"
   }
 }

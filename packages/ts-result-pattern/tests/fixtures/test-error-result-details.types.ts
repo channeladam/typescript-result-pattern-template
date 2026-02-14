@@ -1,6 +1,16 @@
-import type { Result } from "ts-result-pattern";
-import type { ApiErrorResultDetails } from "./test-error-result-details/api-error-result-details";
+// Types
 import type { TestStandardLogProperties } from "./test-utilities/test-logging.types";
+
+// Results
+import type { Result } from "ts-result-pattern";
+import type { TestErrorResult } from "./test-error-result";
+
+// Error Result Details
+import type { ApiErrorResultDetails } from "./test-error-result-details/api-error-result-details";
+import type { AssertionFailedErrorResultDetails } from "./test-error-result-details/assertion-failed-error-result-details";
+import type { ShortCircuitedErrorResultDetails } from "./test-error-result-details/short-circuited-error-result-details";
+import type { TechnicalErrorResultDetails } from "./test-error-result-details/technical-error-result-details";
+import type { UserErrorResultDetails } from "./test-error-result-details/user-error-result-details";
 
 /**
  * * Constant values for all the error result details discriminant tags.
@@ -12,6 +22,18 @@ export const ErrorResultDetailsDiscriminantTags = {
   UserError: "UserError",
   ShortCircuitedError: "ShortCircuitedError",
 } as const;
+
+
+/**
+ * Mixin interface for Error Result Details type narrowings.
+ */
+export type WithErrorResultDetailsTypeNarrowing = {
+  isApiError(): this is TestErrorResult<ApiErrorResultDetails>;
+  isAssertionFailedError(): this is TestErrorResult<AssertionFailedErrorResultDetails>;
+  isTechnicalError(): this is TestErrorResult<TechnicalErrorResultDetails>;
+  isUserError(): this is TestErrorResult<UserErrorResultDetails>;
+  isShortCircuitedError(): this is TestErrorResult<ShortCircuitedErrorResultDetails>;
+};
 
 /**
  * A type for all the error result details discriminant tags.

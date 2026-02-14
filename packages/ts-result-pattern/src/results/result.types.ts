@@ -29,31 +29,32 @@ export type ErrorMessageOrObject = string | Error | NotError<Record<string, unkn
 export type ErrorResultFactory<TErrorDetails extends AbstractErrorResultDetails> = (err: ErrorMessageOrObject) => AbstractErrorResult<TErrorDetails>;
 
 /**
- * A namespace for Result types.
+ * Type alias for an Ok result.
  */
-export namespace Result {
-  export type Ok<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never> = AbstractOkResult<TOkValue, TErrorDetails>;
-  export type Error<TErrorDetails extends AbstractErrorResultDetails, TOkValue = never> = AbstractErrorResult<TErrorDetails, TOkValue>; 
-}
+export type ResultOk<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never> = AbstractOkResult<TOkValue, TErrorDetails>;
+
+/**
+ * Type alias for an Error result.
+ */
+export type ResultError<TErrorDetails extends AbstractErrorResultDetails, TOkValue = never> = AbstractErrorResult<TErrorDetails, TOkValue>;
 
 /**
  * The main `Result` type to return from your synchronous functions.
- * NOTE: the check on `never` unfortunately makes `Result.Ok<number> | Result.Error<BlahErrorDetails>`
+ * NOTE: the check on `never` unfortunately makes `ResultOk<number> | ResultError<BlahErrorDetails>`
  *       NOT assignable to `Result<number, BlahErrorDetails>`, but it does make it more correct.
  *       However, ResultLike helps with this. 
  */
 export type Result<TOkValue, TErrorDetails extends AbstractErrorResultDetails> =
   [TOkValue] extends [never]
-    ? Result.Error<TErrorDetails, TOkValue>
+    ? ResultError<TErrorDetails, TOkValue>
     : [TErrorDetails] extends [never]
-      ? Result.Ok<TOkValue, TErrorDetails>
-      : Result.Ok<TOkValue, TErrorDetails> | Result.Error<TErrorDetails, TOkValue>;
+      ? ResultOk<TOkValue, TErrorDetails>
+      : ResultOk<TOkValue, TErrorDetails> | ResultError<TErrorDetails, TOkValue>;
 
 /**
  * A type for all the synchronous `Result` types. 
  */
-export type ResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> =
-    Result.Ok<TOkValue, TErrorDetails> | Result.Error<TErrorDetails, TOkValue>;
+export type ResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> = ResultOk<TOkValue, TErrorDetails> | ResultError<TErrorDetails, TOkValue>;
 
 /**
  * Infers the OkValue type from a Result type.
@@ -93,8 +94,7 @@ export type InferredAsyncErrorDetails<TAsyncResult> = TAsyncResult extends Async
 /**
  * A type for all the `AsyncResult` types.
  */
-export type AsyncResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> =
-  Promise<ResultLike<TOkValue, TErrorDetails>>;
+export type AsyncResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> = Promise<ResultLike<TOkValue, TErrorDetails>>;
 
 /**
  * Match handlers for a `Result`.

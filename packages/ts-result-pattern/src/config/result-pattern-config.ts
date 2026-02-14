@@ -4,6 +4,7 @@ import type { ConcreteConstructor } from "src/objects/object.types";
 
 // Results
 import type { AbstractErrorResult } from "src/results/abstract-error-result";
+import type { AbstractErrorResultDetails } from "src/results/abstract-error-result-details";
 import type { AbstractOkResult } from "src/results/abstract-ok-result";
 
 /**
@@ -11,14 +12,14 @@ import type { AbstractOkResult } from "src/results/abstract-ok-result";
  */
 const configurationState: {
   defaultErrorMessage: string;
-  resultConstructors: ResultConstructors;
+  resultConstructors: ResultConstructors<unknown, AbstractErrorResultDetails>;
   catchDefaultHandler: CatchDefaultHandler;
 } = {
   defaultErrorMessage: 'Sorry, something went wrong.',
   resultConstructors: {
     // These defaults MUST BE overwritten by ResultPatternConfig.configure() from the consumer (outside the package).
-    okResultCtor: undefined as unknown as ConcreteConstructor<AbstractOkResult<any, any>>,
-    errorResultCtor: undefined as unknown as ConcreteConstructor<AbstractErrorResult<any, any>>,
+    okResultCtor: undefined as unknown as ConcreteConstructor<AbstractOkResult<unknown, AbstractErrorResultDetails>>,
+    errorResultCtor: undefined as unknown as ConcreteConstructor<AbstractErrorResult<AbstractErrorResultDetails>>,
   },
   catchDefaultHandler: undefined as unknown as CatchDefaultHandler,
 };
@@ -30,7 +31,7 @@ export abstract class ResultPatternConfig {
   /**
    * Apply options in a single call (useful for bootstrapping in Nest or plain Node).
    */
-  static configure(options: ResultPatternOptions): void {
+  static configure<TOkValue, TErrorDetails extends AbstractErrorResultDetails>(options: ResultPatternOptions<TOkValue, TErrorDetails>): void {
     if (options.defaultErrorMessage) {
       ResultPatternConfig.setDefaultErrorMessage(options.defaultErrorMessage);
     }

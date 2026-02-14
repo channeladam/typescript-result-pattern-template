@@ -1,14 +1,23 @@
 import { AbstractErrorResult, type AbstractErrorResultDetails, ERROR_RESULT_DETAILS_NOT_ROUTED, type ErrorMessageOrObject, type LogPropertiesObject, type MatchHandlers, type MaybePromise } from 'ts-result-pattern';
 import type { TestMatchErrorResultDetailsHandlers } from './test-error-handler-dispatcher.types';
 
-import { TestResultFactory } from './test-result-factory';
 import { dispatchErrorDetailsToErrorHandler } from './test-error-handler-dispatcher';
+import { Result } from './test-result.types';
+import { withErrorResultDetailsTypeNarrowing } from './test-error-result-details.mixins';
+
+/**
+ * Base class for TestErrorResult that extends AbstractErrorResult.
+ * This allows us to use the type narrowing mixin while maintaining the proper inheritance chain.
+ */
+abstract class BaseTestErrorResult<TErrorDetails extends AbstractErrorResultDetails, TOkValue = never>
+  extends AbstractErrorResult<TErrorDetails, TOkValue> {}
 
 /**
  * An ErrorResult implementation for testing.
+ * Uses a type narrowing mixin to provide type-safe access to error details.
  */
 export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, TOkValue = never>
-    extends AbstractErrorResult<TErrorDetails, TOkValue> {
+    extends withErrorResultDetailsTypeNarrowing(BaseTestErrorResult)<TErrorDetails, TOkValue> {
 
   /**
    * Dispatches a custom error handler for the given discriminant tag, if registered.
@@ -25,8 +34,8 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param logProperties The log properties to use for logging if the onOk callback throws an error.
    * @param error The error that was thrown by the onOk callback.
    */
-  protected override createTapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "DEFAULT_TAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
+  protected override createTapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): TestErrorResult<AbstractErrorResultDetails> {
+    return Result.technicalError(logProperties, "DEFAULT_TAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -34,8 +43,8 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param logProperties The log properties to use for logging if the onError callback throws an error.
    * @param error The error that was thrown by the onError callback.
    */
-  protected override createMapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "DEFAULT_MAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
+  protected override createMapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): TestErrorResult<AbstractErrorResultDetails> {
+    return Result.technicalError(logProperties, "DEFAULT_MAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -43,7 +52,7 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param logProperties The log properties to use for logging if the onError callback throws an error.
    * @param error The error that was thrown by the onError callback.
    */
-  protected override createOrElseCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): AbstractErrorResult<AbstractErrorResultDetails> {
-    return TestResultFactory.technicalError(logProperties, "DEFAULT_OR_ELSE_ERROR", (error as Error).message ?? 'Bummer');
+  protected override createOrElseCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): TestErrorResult<AbstractErrorResultDetails> {
+    return Result.technicalError(logProperties, "DEFAULT_OR_ELSE_ERROR", (error as Error).message ?? 'Bummer');
   }
 }

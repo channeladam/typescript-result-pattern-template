@@ -14,8 +14,10 @@ import { TechnicalErrorResultDetails } from './test-error-result-details/technic
 import { UserErrorResultDetails } from './test-error-result-details/user-error-result-details';
 
 // Results
-import { ResultFactory, type ErrorMessageOrObject, type LogPropertiesObject, type ResultLike } from 'ts-result-pattern';
+import { ResultFactory, type ErrorMessageOrObject, type LogPropertiesObject } from 'ts-result-pattern';
+import { DefinedResultFactory } from 'ts-result-pattern/src/results/define-result-factory';
 import { TestErrorResult } from './test-error-result';
+import { TestOkResult } from './test-ok-result';
 
 // Utilities
 import { LOG } from './test-utilities/test-logging.utilities';
@@ -24,11 +26,58 @@ import { TestErrorUtils } from './test-utilities/test-error.utilities';
 
 const classContext = 'TestResultFactory';
 
-export class TestResultFactory extends ResultFactory {
+/**
+ * Test-specific Result factory with custom error helpers.
+ */
+export class TestResultFactory extends DefinedResultFactory<
+  typeof TestOkResult,
+  typeof TestErrorResult,
+  AssertionFailedErrorResultDetails | TechnicalErrorResultDetails
+> {
+  constructor() {
+    super({
+      okResultCtor: TestOkResult,
+      errorResultCtor: TestErrorResult,
+      fromErrorObject: (logProperties: LogPropertiesObject, err: unknown) => this._fromErrorObjectImpl(logProperties, err),
+    });
+  }
+
+  private _fromErrorObjectImpl(logProperties: LogPropertiesObject, err: unknown): TestErrorResult<AssertionFailedErrorResultDetails | TechnicalErrorResultDetails> {
+    if (ObjectUtils.isNullOrUndefined(err) || !ObjectUtils.isTypeOfObject(err)) {
+      return this.technicalError(logProperties, /* errorCode */ undefined, TestErrorUtils.toErrorString(err));
+    }
+
+    if (AssertionFailedError.isInstance(err)) {
+      return this.assertionFailedError(logProperties, /* errorCode */ undefined, err);
+    }
+
+    return this.technicalError(logProperties, /* errorCode */ undefined, TestErrorUtils.toErrorString(err));
+  }
+
+  private _createTestErrorResultConstructorOptions(
+    options: DefaultErrorResultFactoryOptions,
+    errorCode: ErrorCode | undefined,
+    errorMessageOrObject: ErrorMessageOrObject,
+    optionalParams: NotError<unknown>[]
+  ): ErrorResultDetailsConstructorOptions {
+    let formattedMessage = TestErrorUtils.toErrorString(errorMessageOrObject);
+    if (optionalParams?.length > 0) {
+      formattedMessage += ` - ${TestErrorUtils.toErrorString(optionalParams)}`;
+    }
+
+    return {
+      context: options.context,
+      errorInstanceId: options.errorInstanceId,
+      errorMessage: formattedMessage,
+      errorCode,
+      correlationId: options.correlationId,
+    };
+  }
+
   /**
    * Creates a Result Pattern `Result` from the given error object (and logs at the Error level).
    */
-  static fromErrorObject(logProperties: LogPropertiesObject, err: unknown): ResultLike<never, AssertionFailedErrorResultDetails | TechnicalErrorResultDetails> {
+  fromErrorObject(logProperties: LogPropertiesObject, err: unknown): TestErrorResult<AssertionFailedErrorResultDetails | TechnicalErrorResultDetails> {
     if (ObjectUtils.isNullOrUndefined(err) || !ObjectUtils.isTypeOfObject(err)) {
       return this.technicalError(logProperties, /* errorCode */ undefined, TestErrorUtils.toErrorString(err));
     }
@@ -43,7 +92,7 @@ export class TestResultFactory extends ResultFactory {
   /**
    * Creates a Result Pattern TestErrorResult with ApiErrorResultDetails (does not log).
    */
-  static apiErrorNoLog(options: ApiErrorResultFactoryOptionsWithoutLogging, errorDetails: TestStandardApiErrorResponse): TestErrorResult<ApiErrorResultDetails> {
+  apiErrorNoLog(options: ApiErrorResultFactoryOptionsWithoutLogging, errorDetails: TestStandardApiErrorResponse): TestErrorResult<ApiErrorResultDetails> {
     return new TestErrorResult<ApiErrorResultDetails>(new ApiErrorResultDetails(options, errorDetails));
   }
 
@@ -51,9 +100,8 @@ export class TestResultFactory extends ResultFactory {
    * Creates a Result Pattern TestErrorResult with ApiErrorResultDetails (and logs at the Error level if options.log is not false).
    * NOTE: Only call this if you have already inspected the HTTP status code and error details and you are sure that you want to log the API error for the support team to investigate.
    */
-  static apiError(options: ApiErrorResultFactoryOptions, errorDetails: TestStandardApiErrorResponse): TestErrorResult<ApiErrorResultDetails> {
+  apiError(options: ApiErrorResultFactoryOptions, errorDetails: TestStandardApiErrorResponse): TestErrorResult<ApiErrorResultDetails> {
     if (options.log !== false) {
-      // LOG the API error (so it possibly can be sent to a logging service for monitoring by the support team)
       const contextPrefix = `${classContext} - ApiErrorResult`;
       const amendedOptions = {
         ...options,
@@ -69,14 +117,13 @@ export class TestResultFactory extends ResultFactory {
   /**
    * Creates a Result Pattern TestErrorResult with AssertionFailedErrorResultDetails (and logs at the Error level if options.log is not false).
    */
-  static assertionFailedError(
+  assertionFailedError(
     options: DefaultErrorResultFactoryOptions,
     errorCode: ErrorCode | undefined,
     assertionFailedErrorMessageOrObject: ErrorMessageOrObject,
     ...optionalParams: NotError<unknown>[]
   ): TestErrorResult<AssertionFailedErrorResultDetails> {
     if (options.log !== false) {
-      // LOG the error (so it possibly can be sent to a logging service for monitoring by the support team)
       const contextPrefix = `${classContext} - AssertionFailedTestErrorResult`;
       const amendedOptions = {
         ...options,
@@ -93,14 +140,13 @@ export class TestResultFactory extends ResultFactory {
   /**
    * Creates a Result Pattern TestErrorResult with TechnicalErrorResultDetails (and logs at the Error level if options.log is not false).
    */
-  static technicalError(
+  technicalError(
     options: DefaultErrorResultFactoryOptions,
     errorCode: ErrorCode | undefined,
     technicalErrorMessageOrObject: ErrorMessageOrObject,
     ...optionalParams: NotError<unknown>[]
   ): TestErrorResult<TechnicalErrorResultDetails> {
     if (options.log !== false) {
-      // LOG the error (so it possibly can be sent to a logging service for monitoring by the support team)
       const contextPrefix = `${classContext} - TechnicalTestErrorResult`;
       const amendedOptions = {
         ...options,
@@ -117,7 +163,7 @@ export class TestResultFactory extends ResultFactory {
   /**
    * Creates a Result Pattern TestErrorResult with UserErrorResultDetails (and logs at the Debug level if options.log is not false).
    */
-  static userError(
+  userError(
     options: DefaultErrorResultFactoryOptions,
     errorCode: ErrorCode | undefined,
     userErrorMessageOrObject: ErrorMessageOrObject
@@ -139,7 +185,7 @@ export class TestResultFactory extends ResultFactory {
   /**
    * Creates a Result Pattern TestErrorResult with ShortCircuitedErrorResultDetails (and logs at the Debug level if options.log is not false).
    */
-  static shortCircuitedError(
+  shortCircuitedError(
     options: DefaultErrorResultFactoryOptions,
     errorCode: ErrorCode | undefined,
     shortCircuitedErrorMessageOrObject: ErrorMessageOrObject
@@ -159,33 +205,12 @@ export class TestResultFactory extends ResultFactory {
   }
 
   /**
-   * Creates a Result Pattern TestErrorResult constructor options object.
-   * @param options 
-   * @param errorCode 
-   * @param errorMessageOrObject 
-   * @param optionalParams 
-   * @returns 
+   * Combines multiple results into a single result containing an array of values.
    */
-  private static _createTestErrorResultConstructorOptions(
-    options: DefaultErrorResultFactoryOptions,
-    errorCode: ErrorCode | undefined,
-    errorMessageOrObject: ErrorMessageOrObject,
-    optionalParams: NotError<unknown>[]    
-  ): ErrorResultDetailsConstructorOptions {
-    // Format the error message and optional parameters
-    let formattedMessage = TestErrorUtils.toErrorString(errorMessageOrObject);
-    if (optionalParams?.length > 0) {
-      formattedMessage += ` - ${TestErrorUtils.toErrorString(optionalParams)}`;
-    }
+  all = ResultFactory.all;
 
-    const createOptions: ErrorResultDetailsConstructorOptions = {
-      context: options.context,
-      errorInstanceId: options.errorInstanceId,
-      errorMessage: formattedMessage,
-      errorCode,
-      correlationId: options.correlationId,
-    }
-
-    return createOptions;
-  }
+  /**
+   * Partitions results into ok values and error results.
+   */
+  partition = ResultFactory.partition;
 }

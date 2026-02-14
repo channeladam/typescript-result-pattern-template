@@ -300,11 +300,11 @@ export abstract class ResultFactory {
       const out = fn();
       if (ObjectUtils.isPromiseLike(out)) {
         return (Promise.resolve(out)
-          .then((value) => ResultFactory.ok(value))
+          .then((value) => this.ok(value))
           .catch((err: unknown) => this._createErrorResultFromErrorResultDetails(logProperties, err))
         ) as AsyncResult<TOkValue, AbstractErrorResultDetails>;
       }
-      return ResultFactory.ok(out);
+      return this.ok(out);
     } catch (err: unknown) {
       return this._createErrorResultFromErrorResultDetails(logProperties, err);
     }
@@ -339,11 +339,11 @@ export abstract class ResultFactory {
       const out = fn();
       if (ObjectUtils.isPromiseLike(out)) {
         return (Promise.resolve(out)
-          .then((value) => ResultFactory.ok(value))
+          .then((value) => this.ok(value))
           .catch((err: unknown) => errorResultFactory(err))
         ) as AsyncResult<TOkValue, TErrorDetails>;
       }
-      return ResultFactory.ok(out);
+      return this.ok(out);
     } catch (err: unknown) {
       return errorResultFactory(err);
     }
@@ -373,9 +373,7 @@ export abstract class ResultFactory {
   ): (...args: any[]) => 
       | ResultLike<ReturnType<TFunction>, AbstractErrorResultDetails>
       | AsyncResultLike<Awaited<ReturnType<TFunction>>, AbstractErrorResultDetails> {
-    return function wrapped(...args: Parameters<TFunction>) {
-      return ResultFactory.tryCatchDefault(logProperties, () => fn(...args));
-    };
+    return (...args: Parameters<TFunction>) => this.tryCatchDefault(logProperties, () => fn(...args));
   }
 
   /** */
@@ -407,8 +405,6 @@ export abstract class ResultFactory {
   ): (...args: any[]) => 
       | ResultLike<ReturnType<TFunction>, TErrorDetails>
       | AsyncResultLike<Awaited<ReturnType<TFunction>>, TErrorDetails> {
-    return function wrapped(...args: Parameters<TFunction>) {
-      return ResultFactory.tryCatch(() => fn(...args), errorResultFactory);
-    };
+    return (...args: Parameters<TFunction>) => this.tryCatch(() => fn(...args), errorResultFactory);
   }
 }

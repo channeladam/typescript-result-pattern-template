@@ -6,7 +6,7 @@ import type { ConcreteConstructor } from 'src/objects/object.types';
 /**
  * Public options for the Result Pattern package.
  */
-export type ResultPatternOptions = {
+export type ResultPatternOptions<TOkValue = unknown, TErrorDetails extends AbstractErrorResultDetails = AbstractErrorResultDetails> = {
   /**
    * Default fallback error message when none is provided.
    */
@@ -15,7 +15,7 @@ export type ResultPatternOptions = {
   /**
    * Constructors for OkResult, ErrorResult and ResultLikePromise used inside the package.
    */
-  resultConstructors?: Partial<ResultConstructors>;
+  resultConstructors?: Partial<ResultConstructors<TOkValue, TErrorDetails>>;
 
   /**
    * Handler to create an ErrorResult when a catch-default path is triggered.
@@ -26,9 +26,9 @@ export type ResultPatternOptions = {
 /**
  * Internal shape for injectable constructors.
  */
-export type ResultConstructors = {
-  okResultCtor: ConcreteConstructor<AbstractOkResult<any, any>>;
-  errorResultCtor: ConcreteConstructor<AbstractErrorResult<any, any>>;
+export type ResultConstructors<TOkValue = unknown, TErrorDetails extends AbstractErrorResultDetails = AbstractErrorResultDetails> = {
+  okResultCtor: ConcreteConstructor<AbstractOkResult<TOkValue, TErrorDetails>>;
+  errorResultCtor: ConcreteConstructor<AbstractErrorResult<TErrorDetails>>;
 };
 
 /**
