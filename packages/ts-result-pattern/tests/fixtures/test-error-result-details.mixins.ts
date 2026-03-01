@@ -15,7 +15,8 @@ import { UserErrorResultDetails } from './test-error-result-details/user-error-r
  
 type AbstractResultSubset = Pick<AbstractResult, 'isError' | 'errorDetails'>;
 
-type AbstractErrorResultCtor<TErrorDetails extends AbstractErrorResultDetails, TOkValue> =
+type AbstractErrorResultCtor<TErrorDetails extends AbstractErrorResultDetails> =
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   abstract new (...args: any[]) => AbstractResultSubset & { errorDetails: TErrorDetails | undefined };
 
 /**
@@ -23,8 +24,7 @@ type AbstractErrorResultCtor<TErrorDetails extends AbstractErrorResultDetails, T
  */
 export function withErrorResultDetailsTypeNarrowing<
   TErrorDetails extends AbstractErrorResultDetails,
-  TOkValue,
-  TBaseClass extends AbstractErrorResultCtor<TErrorDetails, TOkValue>
+  TBaseClass extends AbstractErrorResultCtor<TErrorDetails>
 >(BaseClass: TBaseClass) {
   abstract class WithErrorResultDetailsTypeNarrowingMixin extends BaseClass implements WithErrorResultDetailsTypeNarrowing {
     isApiError(): this is TestErrorResult<ApiErrorResultDetails> {

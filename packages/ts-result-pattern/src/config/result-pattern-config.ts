@@ -1,11 +1,11 @@
 // Types
 import type { CatchDefaultHandler, ResultConstructors, ResultPatternOptions } from "./result-pattern-config.types";
-import type { ConcreteConstructor } from "src/objects/object.types";
+import type { ConcreteConstructor } from "../objects/object.types";
 
 // Results
-import type { AbstractErrorResult } from "src/results/abstract-error-result";
-import type { AbstractErrorResultDetails } from "src/results/abstract-error-result-details";
-import type { AbstractOkResult } from "src/results/abstract-ok-result";
+import type { AbstractErrorResult } from "../results/abstract-error-result";
+import type { AbstractErrorResultDetails } from "../results/abstract-error-result-details";
+import type { AbstractOkResult } from "../results/abstract-ok-result";
 
 /**
  * Internal state for configuration.

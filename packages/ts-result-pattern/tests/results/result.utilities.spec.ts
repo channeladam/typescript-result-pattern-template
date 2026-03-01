@@ -4,8 +4,8 @@ import { describe, test } from 'node:test';
 
 // Utilities
 import { ResultUtils } from '../../src/results/result.utilities';
-import { TestResultFactory as Result } from '../fixtures/test-result-factory';
 import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
+import { Result } from 'tests/fixtures/test-result.types';
 
 // Types
 

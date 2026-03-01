@@ -1,5 +1,6 @@
 export {
   type ResultPatternOptions,
+  type ResultConstructors,
 } from './src/config/result-pattern-config.types';
 
 export {
@@ -17,37 +18,32 @@ export { ObjectUtils } from './src/objects/object.utilities';
 export { StringUtils } from './src/strings/string.utilities';
 
 export type {
-  // AsyncResult,
-  // AsyncResultLike,
+  ErrorMatchHandler,
   ErrorMessageOrObject,
   ErrorResultFactory,
   LogPropertiesObject,
   MatchHandlers,
   MatchCatchHandlers,
-  // Result,
+  OkMatchHandler,
   ResultDiscriminantTag,
-  // ResultLike,
-  // ResultOk,
-  // ResultError,
-  // ResultOperations,
+  ResultLike,
 } from './src/results/result.types';
 
 export {
   ERROR_RESULT_DETAILS_NOT_ROUTED,
 } from './src/results/error-result-details.types';
 
-export { ResultFactory } from './src/results/result-factory';
-export { DefinedResultFactory } from './src/results/define-result-factory';
+export { FactoryResultFactory } from './src/results/defined-result-factory';
 
 export type {
-  DefinedAsyncResultLike,
-  DefinedErrorResult,
-  DefinedOkResult,
-  DefinedResultLike,
+  FactoryAsyncResultLike,
+  FactoryErrorResult,
+  FactoryOkResult,
+  FactoryResultLike,
   DefineResultFactoryOptions,
   CustomOkResultConstructor,
   CustomErrorResultConstructor,
-} from './src/results/define-result-factory.types';
+} from './src/results/defined-result-factory.types';
 
 export type { AbstractErrorResultDetails } from './src/results/abstract-error-result-details';
 export { AbstractErrorResult } from './src/results/abstract-error-result';

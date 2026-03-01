@@ -2,7 +2,7 @@
 import type { TestStandardLogProperties } from "./test-utilities/test-logging.types";
 
 // Results
-import type { Result } from "ts-result-pattern";
+import type { Result } from "./test-result.types";
 import type { TestErrorResult } from "./test-error-result";
 
 // Error Result Details
@@ -11,6 +11,16 @@ import type { AssertionFailedErrorResultDetails } from "./test-error-result-deta
 import type { ShortCircuitedErrorResultDetails } from "./test-error-result-details/short-circuited-error-result-details";
 import type { TechnicalErrorResultDetails } from "./test-error-result-details/technical-error-result-details";
 import type { UserErrorResultDetails } from "./test-error-result-details/user-error-result-details";
+
+// /**
+//  * Union of all error result details types used by the test Result factory.
+//  */
+// export type AllErrorResultDetails =
+//   | ApiErrorResultDetails
+//   | AssertionFailedErrorResultDetails
+//   | TechnicalErrorResultDetails
+//   | ShortCircuitedErrorResultDetails
+//   | UserErrorResultDetails;
 
 /**
  * * Constant values for all the error result details discriminant tags.

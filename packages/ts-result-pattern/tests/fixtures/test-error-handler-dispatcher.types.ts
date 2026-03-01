@@ -10,12 +10,12 @@ import type { UserErrorResultDetails } from "./test-error-result-details/user-er
 /**
  * A type for error result details handlers that are used in a Match.
  */
-export type TestMatchErrorResultDetailsHandlers<TErrorDetails extends AbstractErrorResultDetails, TErrorReturn> = {
-  apiError?: (errorDetails: Extract<TErrorDetails, ApiErrorResultDetails>) => MaybePromise<TErrorReturn>;
-  assertionFailedError?: (errorDetails: Extract<TErrorDetails, AssertionFailedErrorResultDetails>) => MaybePromise<TErrorReturn>;
-  technicalError?: (errorDetails: Extract<TErrorDetails, TechnicalErrorResultDetails>) => MaybePromise<TErrorReturn>;
-  userError?: (errorDetails: Extract<TErrorDetails, UserErrorResultDetails>) => MaybePromise<TErrorReturn>;
-  shortCircuitedError?: (errorDetails: Extract<TErrorDetails, ShortCircuitedErrorResultDetails>) => MaybePromise<TErrorReturn>;
+export type TestMatchErrorResultDetailsHandlers<TErrorReturn> = {
+  apiError?: (errorDetails: ApiErrorResultDetails) => MaybePromise<TErrorReturn>;
+  assertionFailedError?: (errorDetails: AssertionFailedErrorResultDetails) => MaybePromise<TErrorReturn>;
+  technicalError?: (errorDetails: TechnicalErrorResultDetails) => MaybePromise<TErrorReturn>;
+  userError?: (errorDetails: UserErrorResultDetails) => MaybePromise<TErrorReturn>;
+  shortCircuitedError?: (errorDetails: ShortCircuitedErrorResultDetails) => MaybePromise<TErrorReturn>;
 };
 
 /**
@@ -23,7 +23,7 @@ export type TestMatchErrorResultDetailsHandlers<TErrorDetails extends AbstractEr
  */
 export type TestMatchHandlers<TOkValue, TErrorDetails extends AbstractErrorResultDetails, TNextOkValue, TErrorReturn> =
   MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> &
-  TestMatchErrorResultDetailsHandlers<TErrorDetails, TErrorReturn>;
+  TestMatchErrorResultDetailsHandlers<TErrorReturn>;
 
 /**
  * Match handlers for a `Result` with a custom error result factory.
@@ -35,4 +35,4 @@ export type TestMatchCatchHandlers<
   TNextErrorDetails extends AbstractErrorResultDetails,
   TOnErrorReturn
 > = MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn> &
-    TestMatchErrorResultDetailsHandlers<TErrorDetails, TOnErrorReturn>;
+    TestMatchErrorResultDetailsHandlers<TOnErrorReturn>;

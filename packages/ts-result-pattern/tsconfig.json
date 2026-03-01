@@ -3,6 +3,9 @@
   "compilerOptions": {
     "composite": true,
     "baseUrl": ".",
+    "paths": {
+      "ts-result-pattern": ["./index.ts"]
+    },
     "rootDir": ".",
     "outDir": "./dist",
     "noEmit": false
@@ -11,5 +14,8 @@
     "src/**/*.ts",
     "index.ts",
     "tests/**/*.ts"
+  ],
+   "exclude": [
+    "dist"
   ]
 }

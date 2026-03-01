@@ -1,9 +1,9 @@
 import type {
   AbstractErrorResultDetails,
-  DefinedAsyncResultLike,
-  DefinedResultLike,
-  DefinedOkResult,
-  DefinedErrorResult
+  FactoryAsyncResultLike,
+  FactoryOkResult,
+  FactoryErrorResult,
+  FactoryResultLike
 } from 'ts-result-pattern';
 
 import { TestErrorResult } from './test-error-result';
@@ -18,12 +18,12 @@ export const Result = new TestResultFactory();
 /**
  * Type alias for an Ok result.
  */
-export type ResultOk<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never> = DefinedOkResult<typeof TestOkResult, TOkValue, TErrorDetails>;
+export type ResultOk<TOkValue, TErrorDetails extends AbstractErrorResultDetails = never> = FactoryOkResult<typeof TestOkResult, TOkValue, TErrorDetails>;
 
 /**
  * Type alias for an Error result.
  */
-export type ResultError<TErrorDetails extends AbstractErrorResultDetails, TOkValue = never> = DefinedErrorResult<typeof TestErrorResult, TErrorDetails, TOkValue>;
+export type ResultError<TErrorDetails extends AbstractErrorResultDetails, TOkValue = never> = FactoryErrorResult<typeof TestErrorResult, TErrorDetails, TOkValue>;
 
 /**
  * The main `Result` type to return from your synchronous functions.
@@ -43,9 +43,9 @@ export type AsyncResult<TOkValue, TErrorDetails extends AbstractErrorResultDetai
 /**
  * A type for all the synchronous `Result` types. 
  */
-export type ResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> = DefinedResultLike<typeof TestOkResult, typeof TestErrorResult, TOkValue, TErrorDetails>;
+export type ResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> = FactoryResultLike<typeof TestOkResult, typeof TestErrorResult, TOkValue, TErrorDetails>;
 
 /**
  * A type for all the `AsyncResult` types.
  */
-export type AsyncResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> = DefinedAsyncResultLike<typeof TestOkResult, typeof TestErrorResult, TOkValue, TErrorDetails>;
+export type AsyncResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> = FactoryAsyncResultLike<typeof TestOkResult, typeof TestErrorResult, TOkValue, TErrorDetails>;

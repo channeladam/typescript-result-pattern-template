@@ -4,11 +4,12 @@ import { afterEach, describe, mock, test } from 'node:test';
 // Results
 import { AbstractErrorResult } from '../../src/results/abstract-error-result';
 import { AbstractOkResult } from '../../src/results/abstract-ok-result';
-import type { ResultLike, Result } from '../../src/results/result.types';
+import { Result, type ResultLike, type ResultOk, type ResultError } from 'tests/fixtures/test-result.types';
+
+import type { TechnicalErrorResultDetails } from 'tests/fixtures/test-error-result-details/technical-error-result-details';
+import type { UserErrorResultDetails } from 'tests/fixtures/test-error-result-details/user-error-result-details';
 
 // Factories
-import { TestResultFactory as ResultFactory } from '../fixtures/test-result-factory';
-import type { TechnicalErrorResultDetails, UserErrorResultDetails } from '../fixtures/error-result-details';
 import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
 
 const logProperties = { context: ['ResultFluent'] };
@@ -22,19 +23,19 @@ describe('Result fluent chaining', () => {
   test('sync fluent chain maps, taps, andThenCatch, orElseCatch, and tapErrorNoCatch', () => {
     const onTap = mock.fn(() => undefined);
     const onTapError = mock.fn(() => undefined);
-    const onAndThen = mock.fn((value: number) => ResultFactory.ok(value + 1));
-    const onOrElse = mock.fn(() => ResultFactory.ok(-1));
+    const onAndThen = mock.fn((value: number) => Result.ok(value + 1));
+    const onOrElse = mock.fn(() => Result.ok(-1));
 
-    const out: Result.Ok<number, TechnicalErrorResultDetails | UserErrorResultDetails> | Result.Error<TechnicalErrorResultDetails | UserErrorResultDetails, number> = ResultFactory.ok(1)
+    const out: ResultOk<number, TechnicalErrorResultDetails | UserErrorResultDetails> | ResultError<TechnicalErrorResultDetails | UserErrorResultDetails, number> = Result.ok(1)
       .mapNoCatch((value) => value + 1)
       .tapNoCatch(onTap)
       .andThenCatch(
         onAndThen,
-        () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'handled'),
+        () => Result.userError({ ...logProperties, log: false }, 'UE', 'handled'),
       )
       .orElseCatch(
         onOrElse,
-        () => ResultFactory.technicalError({ ...logProperties, log: false }, 'TE', 'handled'),
+        () => Result.technicalError({ ...logProperties, log: false }, 'TE', 'handled'),
       )
       .tapErrorNoCatch(onTapError);
 
@@ -52,19 +53,19 @@ describe('Result fluent chaining', () => {
   test('async fluent chain maps, taps, andThenCatch, orElseCatch, and tapErrorNoCatch', async () => {
     const onTap = mock.fn(async () => undefined);
     const onTapError = mock.fn(async () => undefined);
-    const onAndThen = mock.fn(async (value: number) => ResultFactory.ok(value + 1));
-    const onOrElse = mock.fn(async () => ResultFactory.ok(-1));
+    const onAndThen = mock.fn(async (value: number) => Result.ok(value + 1));
+    const onOrElse = mock.fn(async () => Result.ok(-1));
 
-    const out: ResultLike<number, TechnicalErrorResultDetails> = await ResultFactory.ok(1)
+    const out: ResultLike<number, TechnicalErrorResultDetails> = await Result.ok(1)
       .mapNoCatch(async (value) => value + 1)
       .tapNoCatch(onTap)
       .andThenCatch(
         onAndThen,
-        () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'handled'),
+        () => Result.userError({ ...logProperties, log: false }, 'UE', 'handled'),
       )
       .orElseCatch(
         onOrElse,
-        () => ResultFactory.technicalError({ ...logProperties, log: false }, 'TE', 'handled'),
+        () => Result.technicalError({ ...logProperties, log: false }, 'TE', 'handled'),
       )
       .tapErrorNoCatch(onTapError);
 
@@ -82,19 +83,19 @@ describe('Result fluent chaining', () => {
   test('mixed fluent chain maps, taps, andThenCatch, orElseCatch, and tapErrorNoCatch', async () => {
     const onTap = mock.fn(async () => undefined);
     const onTapError = mock.fn(() => undefined);
-    const onAndThen = mock.fn((value: number) => ResultFactory.ok(value + 1));
-    const onOrElse = mock.fn(async () => ResultFactory.ok(-1));
+    const onAndThen = mock.fn((value: number) => Result.ok(value + 1));
+    const onOrElse = mock.fn(async () => Result.ok(-1));
 
-    const out: ResultLike<number, TechnicalErrorResultDetails> = await ResultFactory.ok(1)
+    const out: ResultLike<number, TechnicalErrorResultDetails> = await Result.ok(1)
       .mapNoCatch((value) => value + 1)
       .tapNoCatch(onTap)
       .andThenCatch(
         onAndThen,
-        () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'handled'),
+        () => Result.userError({ ...logProperties, log: false }, 'UE', 'handled'),
       )
       .orElseCatch(
         onOrElse,
-        () => ResultFactory.technicalError({ ...logProperties, log: false }, 'TE', 'handled'),
+        () => Result.technicalError({ ...logProperties, log: false }, 'TE', 'handled'),
       )
       .tapErrorNoCatch(onTapError);
 
@@ -111,12 +112,12 @@ describe('Result fluent chaining', () => {
   test('fluent chain surfaces errors when andThenCatch returns error', async () => {
     const onTapError = mock.fn(() => undefined);
 
-    const out: ResultLike<never, TechnicalErrorResultDetails | UserErrorResultDetails> = await ResultFactory.ok(1)
+    const out: ResultLike<never, TechnicalErrorResultDetails | UserErrorResultDetails> = await Result.ok(1)
       .mapNoCatch((value) => value + 1)
       .tapNoCatch(() => undefined)
       .andThenCatch(
-        async () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'this function is executed'),
-        () => ResultFactory.technicalError({ ...logProperties, log: false }, 'TE', 'unreachable'),
+        async () => Result.userError({ ...logProperties, log: false }, 'UE', 'this function is executed'),
+        () => Result.technicalError({ ...logProperties, log: false }, 'TE', 'unreachable'),
       )
       .tapErrorNoCatch(onTapError);
 
@@ -132,16 +133,16 @@ describe('Result fluent chaining', () => {
   test('fluent chain surfaces errors when andThenCatch returns error and orElseCatch transforms error into ok', async () => {
     const onTapError = mock.fn(() => undefined);
 
-    const out: ResultLike<number, TechnicalErrorResultDetails | UserErrorResultDetails> = await ResultFactory.ok(1)
+    const out: ResultLike<number, TechnicalErrorResultDetails | UserErrorResultDetails> = await Result.ok(1)
       .mapNoCatch((value) => value + 1)
       .tapNoCatch(() => undefined)
       .andThenCatch(
-        () => ResultFactory.userError({ ...logProperties, log: false }, 'UE', 'this function is executed'),
-        () => ResultFactory.technicalError({ ...logProperties, log: false }, 'TE', 'unreachable'),
+        () => Result.userError({ ...logProperties, log: false }, 'UE', 'this function is executed'),
+        () => Result.technicalError({ ...logProperties, log: false }, 'TE', 'unreachable'),
       )
       .orElseCatch(
-        async () => ResultFactory.ok(0), // this is executed
-        () => ResultFactory.technicalError({ ...logProperties, log: false }, 'TE', 'fallback-error'),
+        async () => Result.ok(0), // this is executed
+        () => Result.technicalError({ ...logProperties, log: false }, 'TE', 'fallback-error'),
       )
       .tapErrorNoCatch(onTapError);
 

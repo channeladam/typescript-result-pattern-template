@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 /**
  * Type alias for a `Dictionary` with a string key and a value of type `TValue`.
  */

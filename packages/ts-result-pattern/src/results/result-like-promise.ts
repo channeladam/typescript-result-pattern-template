@@ -1,21 +1,24 @@
 // Types
-import type { ErrorResultFactory, MatchHandlers, MatchCatchHandlers, ResultLike, LogPropertiesObject } from './result.types';
-import type { MaybePromise } from 'src/objects/object.types';
+import type { ErrorResultFactory, MatchHandlers, MatchCatchHandlers, LogPropertiesObject } from './result.types';
+import type { MaybePromise } from '../objects/object.types';
 
 // Error Result Details
 import type { AbstractErrorResultDetails } from './abstract-error-result-details';
 
 // Results
-import { Result } from './result.types';
+import type { ResultLike } from './result.types';
 import { AbstractErrorResult } from './abstract-error-result';
 
 // Utilities
-import { ObjectUtils } from 'src/objects/object.utilities';
+import { ObjectUtils } from '../objects/object.utilities';
 
 /**
  * A composition-based wrapper around `Promise<ResultLike<...>>` that supports fluent async chaining.
  */
-export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResultDetails>
+export class ResultLikePromise<
+  TOkValue = unknown,
+  TErrorDetails extends AbstractErrorResultDetails = AbstractErrorResultDetails
+>
   implements PromiseLike<ResultLike<TOkValue, TErrorDetails>> {
 
   /** */
@@ -24,7 +27,10 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
   /**
    * Wraps an existing `Promise<ResultLike<...>>` in a `ResultPromise`.
    */
-  static fromPromise<TOkValue, TErrorDetails extends AbstractErrorResultDetails>(
+  static fromPromise<
+    TOkValue,
+    TErrorDetails extends AbstractErrorResultDetails
+  >(
     promise: Promise<ResultLike<TOkValue, TErrorDetails>>
   ): ResultLikePromise<TOkValue, TErrorDetails> {
     return new ResultLikePromise(promise);
@@ -33,23 +39,29 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
   /**
    * Wraps an existing `ResultLike<...>` in a `ResultPromise`.
    */
-  static fromResult<TOkValue, TErrorDetails extends AbstractErrorResultDetails>(
+  static fromResult<
+    TOkValue,
+    TErrorDetails extends AbstractErrorResultDetails
+  >(
     result: ResultLike<TOkValue, TErrorDetails>
   ): ResultLikePromise<TOkValue, TErrorDetails> {
     return new ResultLikePromise(Promise.resolve(result));
   }
 
   /**
-   * Wraps a `ResultLike<...>` or `Promise<ResultLike<...>>` in a `ResultLikePromise`.
+   * Wraps a `DefinedResultLike<...>` or `Promise<DefinedResultLike<...>>` in a `ResultLikePromise`.
    * This is a unified method that can handle both synchronous and asynchronous results.
    */
-  static from<TOkValue, TErrorDetails extends AbstractErrorResultDetails, TPromiseErrorDetails extends AbstractErrorResultDetails = TErrorDetails>(
-    resultOrPromise: MaybePromise<ResultLike<TOkValue, TErrorDetails>> | MaybePromise<ResultLike<TOkValue, TPromiseErrorDetails>>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TPromiseErrorDetails> {
+  static from<
+    TOkValue,
+    TErrorDetails extends AbstractErrorResultDetails
+  >(
+    resultOrPromise: MaybePromise<ResultLike<TOkValue, TErrorDetails>>
+  ): ResultLikePromise<TOkValue, TErrorDetails> {
     if (ObjectUtils.isPromiseLike(resultOrPromise)) {
-      return ResultLikePromise.fromPromise<TOkValue, TErrorDetails | TPromiseErrorDetails>(resultOrPromise);
+      return ResultLikePromise.fromPromise(resultOrPromise as Promise<ResultLike<TOkValue, TErrorDetails>>);
     }
-    return ResultLikePromise.fromResult<TOkValue, TErrorDetails | TPromiseErrorDetails>(resultOrPromise);
+    return ResultLikePromise.fromResult(resultOrPromise as ResultLike<TOkValue, TErrorDetails>);
   }
 
   /**
@@ -222,28 +234,28 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
    * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
    * @returns the result of the ok handler if the result is an ok result, or the result of the error handler if the result is an error result.
    */
-  matchNoCatch<TErrorReturn>(
-    handlers: MatchHandlers<TOkValue, TErrorDetails, never, TErrorReturn>
+  matchNoCatch<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
+    handlers: TMatchHandlers
   ): void | TErrorReturn;
 
-  matchNoCatch<TNextOkValue, TErrorReturn>(
-    handlers: MatchHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, Promise<TErrorReturn>>
+  matchNoCatch<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
+    handlers: TMatchHandlers
   ): Promise<TNextOkValue | TErrorReturn>;
 
-  matchNoCatch<TNextOkValue, TErrorReturn>(
-    handlers: MatchHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, TErrorReturn>
+  matchNoCatch<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
+    handlers: TMatchHandlers
   ): Promise<TNextOkValue> | TErrorReturn;
 
-  matchNoCatch<TNextOkValue, TErrorReturn>(
-    handlers: MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>
+  matchNoCatch<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
+    handlers: TMatchHandlers
   ): TNextOkValue | TErrorReturn;
 
-  matchNoCatch<TNextOkValue, TErrorReturn>(
-    handlers: MatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, TErrorReturn>
+  matchNoCatch<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
+    handlers: TMatchHandlers
   ): MaybePromise<void | TNextOkValue | TErrorReturn>;
 
-  matchNoCatch<TNextOkValue, TErrorReturn>(
-    handlers: MatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, TErrorReturn>
+  matchNoCatch<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
+    handlers: TMatchHandlers
   ): MaybePromise<void | TNextOkValue | TErrorReturn> {
     return this._inner.then((res) => Promise.resolve(res.matchNoCatch(handlers)));
   }
@@ -255,34 +267,34 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
    *                    If the callback throws an error, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
    * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
    */
-  matchCatchDefault<TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
     logProperties: LogPropertiesObject,
-    handlers: MatchHandlers<TOkValue, TErrorDetails, never, TErrorReturn>,
+    handlers: TMatchHandlers,
   ): void | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
-  matchCatchDefault<TNextOkValue, TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
     logProperties: LogPropertiesObject,
-    handlers: MatchHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, Promise<TErrorReturn>>,
+    handlers: TMatchHandlers,
   ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn>;
 
-  matchCatchDefault<TNextOkValue, TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
     logProperties: LogPropertiesObject,
-    handlers: MatchHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, TErrorReturn>,
+    handlers: TMatchHandlers,
   ): Promise<TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails>> | TErrorReturn;
 
-  matchCatchDefault<TNextOkValue, TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
     logProperties: LogPropertiesObject,
-    handlers: MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>,
+    handlers: TMatchHandlers,
   ): TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn;
 
-  matchCatchDefault<TNextOkValue, TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
     logProperties: LogPropertiesObject,
-    handlers: MatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, MaybePromise<TErrorReturn>>,
+    handlers: TMatchHandlers,
   ): MaybePromise<void | TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn>;
 
-  matchCatchDefault<TNextOkValue, TErrorReturn>(
+  matchCatchDefault<TNextOkValue, TErrorReturn, TMatchHandlers extends MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn> = MatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TErrorReturn>>(
     logProperties: LogPropertiesObject,
-    handlers: MatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, MaybePromise<TErrorReturn>>,
+    handlers: TMatchHandlers,
   ): MaybePromise<void | TNextOkValue | AbstractErrorResult<AbstractErrorResultDetails> | TErrorReturn> {
     return this._inner.then((res) => Promise.resolve(res.matchCatchDefault(logProperties, handlers)));
   }
@@ -294,28 +306,43 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
    * @param handlers.okErrorResultFactory The error result factory to create an error result if the handlers.ok callback throws an error.
    * @param handlers.error The callback to call if the result is an error result and a more specific error handler is not provided.
    */
-  matchCatch<TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
-    handlers: MatchCatchHandlers<TOkValue, TErrorDetails, never, TNextErrorDetails, TOnErrorReturn>
+  matchCatch<
+    TNextOkValue,
+    TNextErrorDetails extends AbstractErrorResultDetails,
+    TOnErrorReturn,
+    TMatchCatchHandlers extends MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn> = MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  >(
+    handlers: TMatchCatchHandlers
   ): void | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn;
 
-  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
-    handlers: MatchCatchHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, TNextErrorDetails, Promise<TOnErrorReturn>>
+  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn,
+    TMatchCatchHandlers extends MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn> = MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  >(
+    handlers: TMatchCatchHandlers
   ): Promise<TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn>;
 
-  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
-    handlers: MatchCatchHandlers<TOkValue, TErrorDetails, Promise<TNextOkValue>, TNextErrorDetails, TOnErrorReturn>
+  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn,
+    TMatchCatchHandlers extends MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn> = MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  >(
+    handlers: TMatchCatchHandlers
   ): Promise<TNextOkValue | AbstractErrorResult<TNextErrorDetails>> | TOnErrorReturn;
 
-  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
-    handlers: MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn,
+    TMatchCatchHandlers extends MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn> = MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  >(
+    handlers: TMatchCatchHandlers
   ): TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn;
 
-  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
-    handlers: MatchCatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, TNextErrorDetails, MaybePromise<TOnErrorReturn>>
+  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn,
+    TMatchCatchHandlers extends MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn> = MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  >(
+    handlers: TMatchCatchHandlers
   ): MaybePromise<void | TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn>;
 
-  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn>(
-    handlers: MatchCatchHandlers<TOkValue, TErrorDetails, MaybePromise<TNextOkValue>, TNextErrorDetails, MaybePromise<TOnErrorReturn>>
+  matchCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TOnErrorReturn,
+    TMatchCatchHandlers extends MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn> = MatchCatchHandlers<TOkValue, TErrorDetails, TNextOkValue, TNextErrorDetails, TOnErrorReturn>
+  >(
+    handlers: TMatchCatchHandlers
   ): MaybePromise<void | TNextOkValue | AbstractErrorResult<TNextErrorDetails> | TOnErrorReturn> {
     return this._inner.then((res) => Promise.resolve(res.matchCatch(handlers)));
   }
@@ -483,7 +510,7 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
   ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails> {
     return ResultLikePromise.fromPromise(
       this._inner.then((res) =>
-        Promise.resolve(res.tapErrorCatch((err) => Promise.resolve(onError(err)), errorResultFactory))
+        Promise.resolve(res.tapErrorCatch((err: TErrorDetails) => Promise.resolve(onError(err)), errorResultFactory))
       )
     );
   }
@@ -550,22 +577,22 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
   mapCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     onOk: (value: TOkValue) => Promise<TNextOkValue>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>,
-  ): ResultLikePromise<Awaited<TNextOkValue>, TNextErrorDetails | TErrorDetails>;
+  ): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails | TNextErrorDetails>;
 
   mapCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     onOk: (value: TOkValue) => TNextOkValue,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>,
-  ): ResultLikePromise<Awaited<TNextOkValue>, TNextErrorDetails | TErrorDetails>;
+  ): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails | TNextErrorDetails>;
 
   mapCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     onOk: (value: TOkValue) => MaybePromise<TNextOkValue>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>,
-  ): ResultLikePromise<Awaited<TNextOkValue>, TNextErrorDetails | TErrorDetails>;
+  ): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails | TNextErrorDetails>;
 
   mapCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     onOk: (value: TOkValue) => MaybePromise<TNextOkValue>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>,
-  ): ResultLikePromise<Awaited<TNextOkValue>, TNextErrorDetails | TErrorDetails> {
+  ): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails | TNextErrorDetails> {
     return ResultLikePromise.fromPromise(
       this._inner.then((res) => res.mapCatch((value: TOkValue) => Promise.resolve(onOk(value)), errorResultFactory))
     );
@@ -602,22 +629,22 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
   mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
     onError: (errorDetails: TErrorDetails) => Promise<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
+  ): ResultLikePromise<TOkValue, Awaited<TNextErrorDetails> | TErrorDetails | AbstractErrorResultDetails>;
 
   mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
     onError: (errorDetails: TErrorDetails) => TNextErrorDetails
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
+  ): ResultLikePromise<TOkValue, Awaited<TNextErrorDetails> | TErrorDetails | AbstractErrorResultDetails>;
 
   mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails = AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
     onError: (errorDetails: TErrorDetails) => MaybePromise<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
+  ): ResultLikePromise<TOkValue, Awaited<TNextErrorDetails> | TErrorDetails | AbstractErrorResultDetails>;
     
   mapErrorCatchDefault<TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
     onError: (errorDetails: TErrorDetails) => MaybePromise<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | Awaited<TNextErrorDetails> | AbstractErrorResultDetails> {
+  ): ResultLikePromise<TOkValue, Awaited<TNextErrorDetails> | TErrorDetails | AbstractErrorResultDetails> {
     return ResultLikePromise.fromPromise(
       this._inner.then((res) => res.mapErrorCatchDefault(logProperties, (errorDetails: TErrorDetails) => Promise.resolve(onError(errorDetails))))
     );
@@ -630,22 +657,22 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
   mapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Promise<TNextErrorDetails>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
+  ): ResultLikePromise<TOkValue, Awaited<TNextErrorDetails> | TErrorDetails | TErrorResultFactoryErrorDetails>;
 
   mapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => TNextErrorDetails,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
+  ): ResultLikePromise<TOkValue, Awaited<TNextErrorDetails> | TErrorDetails | TErrorResultFactoryErrorDetails>;
 
   mapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => MaybePromise<TNextErrorDetails>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
+  ): ResultLikePromise<TOkValue, Awaited<TNextErrorDetails> | TErrorDetails | TErrorResultFactoryErrorDetails>;
 
   mapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => MaybePromise<TNextErrorDetails>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
-  ): ResultLikePromise<TOkValue, TErrorDetails | Awaited<TNextErrorDetails> | TErrorResultFactoryErrorDetails> {
+  ): ResultLikePromise<TOkValue, Awaited<TNextErrorDetails> | TErrorDetails | TErrorResultFactoryErrorDetails> {
     return ResultLikePromise.fromPromise(
       this._inner.then((res) => res.mapErrorCatch((errorDetails: TErrorDetails) => Promise.resolve(onError(errorDetails)), errorResultFactory))
     );
@@ -662,19 +689,19 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
   ): ResultLikePromise<void, TErrorDetails | TNextErrorDetails>;
 
   andThenNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    onOk: (value: TOkValue) => Promise<Result<TNextOkValue, TNextErrorDetails>>
+    onOk: (value: TOkValue) => Promise<ResultLike<TNextOkValue, TNextErrorDetails>>
   ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails>;
 
   andThenNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    onOk: (value: TOkValue) => Result<TNextOkValue, TNextErrorDetails>
+    onOk: (value: TOkValue) => ResultLike<TNextOkValue, TNextErrorDetails>
   ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails>;
 
   andThenNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    onOk: (value: TOkValue) => MaybePromise<void | Result<TNextOkValue, TNextErrorDetails>>
+    onOk: (value: TOkValue) => MaybePromise<void | ResultLike<TNextOkValue, TNextErrorDetails>>
   ): ResultLikePromise<void | TNextOkValue, TErrorDetails | TNextErrorDetails>;
 
   andThenNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    onOk: (value: TOkValue) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>
+    onOk: (value: TOkValue) => MaybePromise<ResultLike<TNextOkValue, TNextErrorDetails>>
   ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails> {
     return ResultLikePromise.fromPromise(
       this._inner.then((res) => res.andThenNoCatch((value: TOkValue) => Promise.resolve(onOk(value))))
@@ -694,22 +721,22 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
 
   andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
-    onOk: (value: TOkValue) => Promise<Result<TNextOkValue, TErrorDetails | TNextErrorDetails>>,
+    onOk: (value: TOkValue) => Promise<ResultLike<TNextOkValue, TErrorDetails | TNextErrorDetails>>,
   ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
-    onOk: (value: TOkValue) => Result<TNextOkValue, TErrorDetails | TNextErrorDetails>,
+    onOk: (value: TOkValue) => ResultLike<TNextOkValue, TErrorDetails | TNextErrorDetails>,
   ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
-    onOk: (value: TOkValue) => MaybePromise<void | Result<TNextOkValue, TNextErrorDetails>>,
+    onOk: (value: TOkValue) => MaybePromise<void | ResultLike<TNextOkValue, TNextErrorDetails>>,
   ): ResultLikePromise<void | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   andThenCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
-    onOk: (value: TOkValue) => MaybePromise<void | Result<TNextOkValue, TNextErrorDetails>>,
+    onOk: (value: TOkValue) => MaybePromise<void | ResultLike<TNextOkValue, TNextErrorDetails>>,
   ): ResultLikePromise<void | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails> {
     return ResultLikePromise.fromPromise(
       this._inner.then((res) => res.andThenCatchDefault(logProperties, (value: TOkValue) => Promise.resolve(onOk(value))))
@@ -728,22 +755,22 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
   ): ResultLikePromise<void, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>;
 
   andThenCatch<TNextOkValue, TNextOkErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
-    onOk: (value: TOkValue) => Promise<Result<TNextOkValue, TNextOkErrorDetails>>,
+    onOk: (value: TOkValue) => Promise<ResultLike<TNextOkValue, TNextOkErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>;
 
   andThenCatch<TNextOkValue, TNextOkErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
-    onOk: (value: TOkValue) => Result<TNextOkValue, TNextOkErrorDetails>,
+    onOk: (value: TOkValue) => ResultLike<TNextOkValue, TNextOkErrorDetails>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>;
 
   andThenCatch<TNextOkValue, TNextOkErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
-    onOk: (value: TOkValue) => MaybePromise<void | Result<TNextOkValue, TNextOkErrorDetails>>,
+    onOk: (value: TOkValue) => MaybePromise<void | ResultLike<TNextOkValue, TNextOkErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<void | TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>;
 
   andThenCatch<TNextOkValue, TNextOkErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
-    onOk: (value: TOkValue) => MaybePromise<void | Result<TNextOkValue, TNextOkErrorDetails>>,
+    onOk: (value: TOkValue) => MaybePromise<void | ResultLike<TNextOkValue, TNextOkErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<void | TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails> {
     return ResultLikePromise.fromPromise(
@@ -760,19 +787,19 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
    *       If an error is thrown in the given function, it is caught and the value from the given error result factory is returned.
    */
   orElseNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    onError: (errorDetails: TErrorDetails) => Promise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => Promise<ResultLike<TNextOkValue, TNextErrorDetails>>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails>;
 
   orElseNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    onError: (errorDetails: TErrorDetails) => Result<TNextOkValue, TNextErrorDetails>,
+    onError: (errorDetails: TErrorDetails) => ResultLike<TNextOkValue, TNextErrorDetails>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails>;
 
   orElseNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<ResultLike<TNextOkValue, TNextErrorDetails>>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails>;
 
   orElseNoCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
-    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<ResultLike<TNextOkValue, TNextErrorDetails>>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails> {
     return ResultLikePromise.fromPromise(
       this._inner.then((res) => res.orElseNoCatch((errorDetails: TErrorDetails) => Promise.resolve(onError(errorDetails))))
@@ -789,22 +816,22 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
    */
   orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
-    onError: (errorDetails: TErrorDetails) => Promise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => Promise<ResultLike<TNextOkValue, TNextErrorDetails>>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
-    onError: (errorDetails: TErrorDetails) => Result<TNextOkValue, TNextErrorDetails>,
+    onError: (errorDetails: TErrorDetails) => ResultLike<TNextOkValue, TNextErrorDetails>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails = AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
-    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<ResultLike<TNextOkValue, TNextErrorDetails>>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>;
 
   orElseCatchDefault<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails>(
     logProperties: LogPropertiesObject,
-    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<ResultLike<TNextOkValue, TNextErrorDetails>>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails> {
     return ResultLikePromise.fromPromise(
       this._inner.then((res) => res.orElseCatchDefault(logProperties, (errorDetails: TErrorDetails) => Promise.resolve(onError(errorDetails))))
@@ -820,22 +847,22 @@ export class ResultLikePromise<TOkValue, TErrorDetails extends AbstractErrorResu
    *       If an error is thrown in the given function, it is caught and the value from the given error result factory is returned.
    */
   orElseCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
-    onError: (errorDetails: TErrorDetails) => Promise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => Promise<ResultLike<TNextOkValue, TNextErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
 
   orElseCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
-    onError: (errorDetails: TErrorDetails) => Result<TNextOkValue, TNextErrorDetails>,
+    onError: (errorDetails: TErrorDetails) => ResultLike<TNextOkValue, TNextErrorDetails>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
 
   orElseCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
-    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<ResultLike<TNextOkValue, TNextErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
 
   orElseCatch<TNextOkValue, TNextErrorDetails extends AbstractErrorResultDetails, TErrorResultFactoryErrorDetails extends AbstractErrorResultDetails>(
-    onError: (errorDetails: TErrorDetails) => MaybePromise<Result<TNextOkValue, TNextErrorDetails>>,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<ResultLike<TNextOkValue, TNextErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails> {
     return ResultLikePromise.fromPromise(

@@ -1,5 +1,5 @@
 // Types
-import type { NotError } from 'ts-result-pattern/src/objects/object.types';
+import type { NotError } from 'ts-result-pattern';
 import type { ApiErrorResultFactoryOptionsWithoutLogging, ApiErrorResultFactoryOptions, ErrorCode, DefaultErrorResultFactoryOptions, ErrorResultDetailsConstructorOptions } from './test-error-result-details.types';
 import type { TestStandardApiErrorResponse } from './test-utilities/test-api.types';
 
@@ -14,14 +14,13 @@ import { TechnicalErrorResultDetails } from './test-error-result-details/technic
 import { UserErrorResultDetails } from './test-error-result-details/user-error-result-details';
 
 // Results
-import { ResultFactory, type ErrorMessageOrObject, type LogPropertiesObject } from 'ts-result-pattern';
-import { DefinedResultFactory } from 'ts-result-pattern/src/results/define-result-factory';
+import { FactoryResultFactory, type ErrorMessageOrObject, type LogPropertiesObject } from 'ts-result-pattern';
 import { TestErrorResult } from './test-error-result';
 import { TestOkResult } from './test-ok-result';
 
 // Utilities
 import { LOG } from './test-utilities/test-logging.utilities';
-import { ObjectUtils } from 'ts-result-pattern/src/objects/object.utilities';
+import { ObjectUtils } from 'ts-result-pattern';
 import { TestErrorUtils } from './test-utilities/test-error.utilities';
 
 const classContext = 'TestResultFactory';
@@ -29,7 +28,7 @@ const classContext = 'TestResultFactory';
 /**
  * Test-specific Result factory with custom error helpers.
  */
-export class TestResultFactory extends DefinedResultFactory<
+export class TestResultFactory extends FactoryResultFactory<
   typeof TestOkResult,
   typeof TestErrorResult,
   AssertionFailedErrorResultDetails | TechnicalErrorResultDetails
@@ -203,14 +202,4 @@ export class TestResultFactory extends DefinedResultFactory<
     const createOptions = this._createTestErrorResultConstructorOptions(options, errorCode, shortCircuitedErrorMessageOrObject, []);
     return new TestErrorResult<ShortCircuitedErrorResultDetails>(new ShortCircuitedErrorResultDetails(createOptions));
   }
-
-  /**
-   * Combines multiple results into a single result containing an array of values.
-   */
-  all = ResultFactory.all;
-
-  /**
-   * Partitions results into ok values and error results.
-   */
-  partition = ResultFactory.partition;
 }

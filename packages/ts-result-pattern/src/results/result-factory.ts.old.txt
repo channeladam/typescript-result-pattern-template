@@ -27,7 +27,7 @@ export abstract class ResultFactory {
     value: TOkValue
   ): AbstractOkResult<TOkValue, TErrorDetails> {
     const { okResultCtor } = ResultPatternConfig.getResultConstructors();
-    return new okResultCtor(value);
+    return new okResultCtor(value) as unknown as AbstractOkResult<TOkValue, TErrorDetails>;
   }
 
   private static get _okUndefinedSingleton(): Readonly<AbstractOkResult<void>> {

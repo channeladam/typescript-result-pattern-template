@@ -1,17 +1,10 @@
 // Types
-import type { AbstractErrorResultDetails } from "./error-result-details/abstract-error-result-details";
+import type { AbstractErrorResultDetails } from "./abstract-error-result-details";
 import type { Constructor } from "../objects/object.types";
 import type { ResultDiscriminantTag } from "./result.types";
 
 // Results (import types only to avoid circular dependencies)
 import type { AbstractErrorResult } from "./abstract-error-result";
-
-// Error Result Details
-import { AssertionFailedErrorResultDetails } from "./error-result-details/assertion-failed-error-result-details";
-import { ShortCircuitedErrorResultDetails } from "./error-result-details/short-circuited-error-result-details";
-import { TechnicalErrorResultDetails } from "./error-result-details/technical-error-result-details";
-import { UserErrorResultDetails } from "./error-result-details/user-error-result-details";
-import { StandardErrorResultDetailsDiscriminantTags } from "./error-result-details.types";
 
 // Utilities
 import { ObjectUtils } from "../objects/object.utilities";
@@ -35,40 +28,5 @@ export abstract class AbstractResult {
     ctor: ErrorResultDetailsConstructor<TErrorDetails>
   ): this is AbstractErrorResult<TErrorDetails> {
     return this.isError && ObjectUtils.isInstanceOf(ctor, this.errorDetails);
-  }
-
-  // /**
-  //  * @returns true if the result is an `ApiErrorResult`.
-  //  */
-  // isApiError(): this is AbstractErrorResult<ApiErrorResultDetails> {
-  //   return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.ApiError;
-  // }
-
-  /**
-   * @returns true if the result is an `AssertionFailedErrorResult`.
-   */
-  isAssertionFailedError(): this is AbstractErrorResult<AssertionFailedErrorResultDetails> {
-    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.AssertionFailedError;
-  }
-
-  /**
-   * @returns true if the result is a `TechnicalErrorResult`.
-   */
-  isTechnicalError(): this is AbstractErrorResult<TechnicalErrorResultDetails> {
-    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.TechnicalError;
-  }
-
-  /**
-   * @returns true if the result is a `UserErrorResult`.
-   */
-  isUserError(): this is AbstractErrorResult<UserErrorResultDetails> {
-    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.UserError;
-  }
-
-  /**
-   * @returns true if the result is a `ShortCircuitedErrorResult`.
-   */
-  isShortCircuitedError(): this is AbstractErrorResult<ShortCircuitedErrorResultDetails> {
-    return this.isError && this.errorDetails?.discriminantTag === StandardErrorResultDetailsDiscriminantTags.ShortCircuitedError;
   }
 }

@@ -1,4 +1,4 @@
-import { AbstractErrorResult, type AbstractErrorResultDetails, ERROR_RESULT_DETAILS_NOT_ROUTED, type ErrorMessageOrObject, type LogPropertiesObject, type MatchHandlers, type MaybePromise } from 'ts-result-pattern';
+import { AbstractErrorResult, type AbstractErrorResultDetails, ERROR_RESULT_DETAILS_NOT_ROUTED, type ErrorMessageOrObject, type LogPropertiesObject, type ErrorMatchHandler, type MaybePromise } from 'ts-result-pattern';
 import type { TestMatchErrorResultDetailsHandlers } from './test-error-handler-dispatcher.types';
 
 import { dispatchErrorDetailsToErrorHandler } from './test-error-handler-dispatcher';
@@ -24,9 +24,12 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @returns the result of the custom error handler if a handler is registered, or `ERROR_RESULT_DETAILS_NOT_ROUTED` if no handler is registered.
    */
   protected override dispatchCustomErrorHandler<TErrorReturn>(
-    handlers: MatchHandlers<TOkValue, TErrorDetails, MaybePromise<unknown>, MaybePromise<TErrorReturn>>
+    handlers: ErrorMatchHandler<TErrorDetails, TErrorReturn>,
   ): MaybePromise<TErrorReturn> | typeof ERROR_RESULT_DETAILS_NOT_ROUTED {
-    return dispatchErrorDetailsToErrorHandler(this.errorDetails, handlers as TestMatchErrorResultDetailsHandlers<TErrorDetails, TErrorReturn>);
+    return dispatchErrorDetailsToErrorHandler(
+      this.errorDetails, 
+      handlers as unknown as TestMatchErrorResultDetailsHandlers<TErrorReturn>
+    ) as MaybePromise<TErrorReturn> | typeof ERROR_RESULT_DETAILS_NOT_ROUTED;
   }
 
   /**
