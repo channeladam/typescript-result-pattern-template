@@ -883,11 +883,19 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   ):
       | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>
       | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails> {
-    const out = onError(this.errorDetails);
-    if (ObjectUtils.isPromiseLike(out)) {
-      return ResultLikePromise.fromPromise(Promise.resolve(out).then((next) => this.createMapErrorCatchDefaultErrorResult(logProperties, next)));
+    try {
+      const out = onError(this.errorDetails);
+      if (ObjectUtils.isPromiseLike(out)) {
+        return ResultLikePromise.fromPromise<TOkValue, TErrorDetails | TNextErrorDetails | AbstractErrorResultDetails>(
+          Promise.resolve(out)
+            .then((next) => createErrorResult<TNextErrorDetails, TOkValue>(next))
+            .catch((err) => this.createMapErrorCatchDefaultErrorResult(logProperties, err))
+        );
+      }
+      return createErrorResult<TNextErrorDetails, TOkValue>(out);
+    } catch (err) {
+      return this.createMapErrorCatchDefaultErrorResult(logProperties, err);
     }
-    return this.createMapErrorCatchDefaultErrorResult(logProperties, out);
   }
 
   /**

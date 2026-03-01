@@ -38,7 +38,7 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param error The error that was thrown by the onOk callback.
    */
   protected override createTapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): TestErrorResult<AbstractErrorResultDetails> {
-    return Result.technicalError(logProperties, "DEFAULT_TAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
+    return Result.technicalError(logProperties, 'DEFAULT_TAP_ERROR_ERROR', (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -47,7 +47,7 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param error The error that was thrown by the onError callback.
    */
   protected override createMapErrorCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): TestErrorResult<AbstractErrorResultDetails> {
-    return Result.technicalError(logProperties, "DEFAULT_MAP_ERROR_ERROR", (error as Error).message ?? 'Bummer');
+    return Result.technicalError(logProperties, 'DEFAULT_MAP_ERROR_ERROR', (error as Error).message ?? 'Bummer');
   }
 
   /**
@@ -56,6 +56,6 @@ export class TestErrorResult<TErrorDetails extends AbstractErrorResultDetails, T
    * @param error The error that was thrown by the onError callback.
    */
   protected override createOrElseCatchDefaultErrorResult<TLogProperties extends LogPropertiesObject>(logProperties: TLogProperties, error: ErrorMessageOrObject): TestErrorResult<AbstractErrorResultDetails> {
-    return Result.technicalError(logProperties, "DEFAULT_OR_ELSE_ERROR", (error as Error).message ?? 'Bummer');
+    return Result.technicalError(logProperties, 'DEFAULT_OR_ELSE_ERROR', (error as Error).message ?? 'Bummer');
   }
 }

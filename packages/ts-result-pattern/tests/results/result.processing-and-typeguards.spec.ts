@@ -574,7 +574,7 @@ describe('Result processing and type guard methods', () => {
 
     assert.ok(out instanceof TestErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
-    assert.equal(out.errorDetails.errorCode, 'UNEXPECTED');
+    assert.equal(out.errorDetails.errorCode, 'DEFAULT_MAP_ERROR_ERROR');
   });
 
   test('mapErrorCatch returns error from factory when mapper throws', () => {
