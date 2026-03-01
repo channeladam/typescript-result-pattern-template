@@ -17,7 +17,7 @@ import { AbstractErrorResult } from '../../src/results/abstract-error-result';
 
 // Factories
 import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
-import { Result } from '../fixtures/test-result.types';
+import { Result } from '../fixtures/test-result';
 
 let logSpy: Mock<(typeof console)['log']>;
 let debugSpy: Mock<(typeof console)['debug']>;

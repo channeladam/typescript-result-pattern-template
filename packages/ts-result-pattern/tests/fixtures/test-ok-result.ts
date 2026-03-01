@@ -1,7 +1,7 @@
 import { type AbstractErrorResultDetails, AbstractOkResult, type ErrorMessageOrObject, type LogPropertiesObject } from "ts-result-pattern";
 
 import type { TestErrorResult } from "./test-error-result";
-import { Result } from './test-result.types';
+import { Result } from './test-result';
 import { withErrorResultDetailsTypeNarrowing } from "./test-error-result-details.mixins";
 
 /**

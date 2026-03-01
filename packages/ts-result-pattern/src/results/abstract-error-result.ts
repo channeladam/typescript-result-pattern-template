@@ -8,7 +8,7 @@ import { ERROR_RESULT_DETAILS_NOT_ROUTED } from './error-result-details.types';
 import type {
   ErrorResultFactory,
   ResultLike,
-  ResultOperations,
+  ErrorResultOperations,
   LogPropertiesObject,
   ErrorMessageOrObject,
   MatchCatchHandlers,
@@ -40,7 +40,7 @@ function createErrorResult<TErrorDetails extends AbstractErrorResultDetails, TOk
  * @typeParam TOkValue Phantom type for ok value (used for union type compatibility).
  */
 export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorResultDetails, TOkValue = never> extends AbstractResult
-    implements ResultOperations<TOkValue, TErrorDetails> {
+    implements ErrorResultOperations<TOkValue, TErrorDetails> {
   override readonly discriminantTag = ResultDiscriminantTags.ErrorResult;
   override readonly name = AbstractErrorResult.name;
   override readonly isError = true as const;    // NOTE: this also is a discriminant tag.

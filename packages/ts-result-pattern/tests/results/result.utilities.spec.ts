@@ -5,7 +5,7 @@ import { describe, test } from 'node:test';
 // Utilities
 import { ResultUtils } from '../../src/results/result.utilities';
 import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
-import { Result } from 'tests/fixtures/test-result.types';
+import { Result } from 'tests/fixtures/test-result';
 
 // Types
 

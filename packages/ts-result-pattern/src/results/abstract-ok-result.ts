@@ -8,7 +8,7 @@ import { ObjectUtils } from '../objects/object.utilities';
 import { AbstractResult } from './abstract-result';
 import type { AbstractErrorResult } from './abstract-error-result';
 import type { AbstractErrorResultDetails } from './abstract-error-result-details';
-import type { ErrorResultFactory, ResultLike, ResultOperations, LogPropertiesObject, ErrorMessageOrObject, MatchCatchHandlers, MatchHandlers } from './result.types';
+import type { ErrorResultFactory, ResultLike, OkResultOperations, LogPropertiesObject, ErrorMessageOrObject, MatchCatchHandlers, MatchHandlers } from './result.types';
 import { ResultDiscriminantTags } from './result.values';
 import { ResultLikePromise } from './result-like-promise';
 import { ResultPatternConfig } from '../config/result-pattern-config';
@@ -33,7 +33,7 @@ function createOkResult<TOkValue, TErrorDetails extends AbstractErrorResultDetai
 export abstract class AbstractOkResult<
   TOkValue,
   TErrorDetails extends AbstractErrorResultDetails = never,
-> extends AbstractResult implements ResultOperations<TOkValue, TErrorDetails> {
+> extends AbstractResult implements OkResultOperations<TOkValue, TErrorDetails> {
   private _value: TOkValue;
 
   override readonly discriminantTag = ResultDiscriminantTags.OkResult;
@@ -97,7 +97,7 @@ export abstract class AbstractOkResult<
    * @returns the result with a void ok value type.
    */
   toVoidResult(): AbstractOkResult<void> {
-    return createOkResult<void>(undefined);
+    return Object.freeze(createOkResult<void>(undefined)) as AbstractOkResult<void>;
   }
 
   /**
@@ -531,7 +531,9 @@ export abstract class AbstractOkResult<
     const out = onOk(this.value);
     if (ObjectUtils.isPromiseLike(out)) {
       // Ensure a native promise is returned and resolution happens in the microtask queue consistently.
-      return ResultLikePromise.fromPromise(Promise.resolve(out).then(() => this));
+      return ResultLikePromise.fromPromise<TOkValue, TErrorDetails>(
+        Promise.resolve(out).then(() => this as unknown as ResultLike<TOkValue, TErrorDetails>)
+      );
     }
     return this;
   }
@@ -675,7 +677,7 @@ export abstract class AbstractOkResult<
   ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails> {
     // NOTE: In an OkResult, this is a no-op.
     if (ObjectUtils.isAsyncFunction(_onError)) {
-      return ResultLikePromise.fromResult(this);
+      return ResultLikePromise.fromResult<TOkValue, TErrorDetails>(this);
     }
     void _logProperties;
     void _onError;

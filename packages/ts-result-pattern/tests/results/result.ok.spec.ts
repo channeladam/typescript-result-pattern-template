@@ -4,7 +4,7 @@ import { describe, test, mock, beforeEach, afterEach, type Mock } from 'node:tes
 
 // Results
 import { AbstractOkResult, AbstractErrorResult, type AbstractErrorResultDetails } from 'ts-result-pattern';
-import { Result } from 'tests/fixtures/test-result.types';
+import { Result } from 'tests/fixtures/test-result';
 
 // Error Result Details
 import { TechnicalErrorResultDetails } from 'tests/fixtures/test-error-result-details/technical-error-result-details';

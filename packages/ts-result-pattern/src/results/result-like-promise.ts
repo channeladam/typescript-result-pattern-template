@@ -424,8 +424,13 @@ export class ResultLikePromise<
     onOk: (value: TOkValue) => MaybePromise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
   ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails> {
-    return ResultLikePromise.fromPromise(
-      this._inner.then((res) => res.tapCatch((value: TOkValue) => Promise.resolve(onOk(value)), errorResultFactory))
+    return ResultLikePromise.fromPromise<TOkValue, TErrorDetails | TNextErrorDetails>(
+      this._inner.then((res) => {
+        if (res.isOk) {
+          return res.tapCatch((value: TOkValue) => Promise.resolve(onOk(value)), errorResultFactory);
+        }
+        return res;
+      })
     );
   }
 
@@ -508,9 +513,13 @@ export class ResultLikePromise<
     onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
   ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails> {
-    return ResultLikePromise.fromPromise(
+    return ResultLikePromise.fromPromise<TOkValue, TErrorDetails | TNextErrorDetails>(
       this._inner.then((res) =>
-        Promise.resolve(res.tapErrorCatch((err: TErrorDetails) => Promise.resolve(onError(err)), errorResultFactory))
+        Promise.resolve(
+          res.isError
+            ? res.tapErrorCatch((err: TErrorDetails) => Promise.resolve(onError(err)), errorResultFactory)
+            : res
+        )
       )
     );
   }
@@ -528,7 +537,7 @@ export class ResultLikePromise<
   mapNoCatch<TNextOkValue>(onOk: (value: TOkValue) => MaybePromise<TNextOkValue>): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails>;
   
   mapNoCatch<TNextOkValue>(onOk: (value: TOkValue) => MaybePromise<TNextOkValue>): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails> {
-    return ResultLikePromise.fromPromise(
+    return ResultLikePromise.fromPromise<Awaited<TNextOkValue>, TErrorDetails>(
       this._inner.then((res) => res.mapNoCatch((value: TOkValue) => Promise.resolve(onOk(value))))
     );
   }
@@ -593,7 +602,7 @@ export class ResultLikePromise<
     onOk: (value: TOkValue) => MaybePromise<TNextOkValue>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>,
   ): ResultLikePromise<Awaited<TNextOkValue>, TErrorDetails | TNextErrorDetails> {
-    return ResultLikePromise.fromPromise(
+    return ResultLikePromise.fromPromise<Awaited<TNextOkValue>, TErrorDetails | TNextErrorDetails>(
       this._inner.then((res) => res.mapCatch((value: TOkValue) => Promise.resolve(onOk(value)), errorResultFactory))
     );
   }
@@ -773,8 +782,10 @@ export class ResultLikePromise<
     onOk: (value: TOkValue) => MaybePromise<void | ResultLike<TNextOkValue, TNextOkErrorDetails>>,
     errorResultFactory: ErrorResultFactory<TErrorResultFactoryErrorDetails>,
   ): ResultLikePromise<void | TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails> {
-    return ResultLikePromise.fromPromise(
-      this._inner.then((res) => res.andThenCatch((value: TOkValue) => Promise.resolve(onOk(value)), errorResultFactory))
+    return ResultLikePromise.fromPromise<void | TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>(
+      this._inner.then(
+        (res) => res.andThenCatch((value: TOkValue) => Promise.resolve(onOk(value)), errorResultFactory) as ResultLike<void | TNextOkValue, TErrorDetails | TNextOkErrorDetails | TErrorResultFactoryErrorDetails>
+      )
     );
   }
 

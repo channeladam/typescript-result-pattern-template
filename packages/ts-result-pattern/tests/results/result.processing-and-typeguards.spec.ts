@@ -5,7 +5,7 @@ import { describe, test, beforeEach, afterEach, mock, type Mock } from 'node:tes
 // Results
 import { AbstractOkResult } from 'ts-result-pattern';
 import { configureTestResultConstructors } from '../fixtures/test-results-like-promise';
-import { Result } from 'tests/fixtures/test-result.types';
+import { Result } from 'tests/fixtures/test-result';
 
 // Error Result Details
 import { AssertionFailedErrorResultDetails } from 'tests/fixtures/test-error-result-details/assertion-failed-error-result-details';
@@ -153,7 +153,7 @@ describe('Result processing and type guard methods', () => {
 
     assert.ok(out instanceof TestErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
-    assert.equal(out.errorDetails.errorCode, 'UNEXPECTED');
+    assert.equal(out.errorDetails.errorCode, 'DEFAULT_TAP_ERROR_ERROR');
   });
 
   test('tapErrorCatchDefault returns TechnicalErrorResult when onError rejects', async () => {
@@ -166,7 +166,7 @@ describe('Result processing and type guard methods', () => {
 
     assert.ok(out instanceof TestErrorResult);
     assert.ok(out.errorDetails instanceof TechnicalErrorResultDetails);
-    assert.equal(out.errorDetails.errorCode, 'UNEXPECTED');
+    assert.equal(out.errorDetails.errorCode, 'DEFAULT_TAP_ERROR_ERROR');
   });
 
   test('tapErrorCatch returns error from errorResultFactory when onError throws', () => {

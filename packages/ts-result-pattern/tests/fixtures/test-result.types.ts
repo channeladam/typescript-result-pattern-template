@@ -8,12 +8,6 @@ import type {
 
 import { TestErrorResult } from './test-error-result';
 import { TestOkResult } from './test-ok-result';
-import { TestResultFactory } from './test-result-factory';
-
-/**
- * The main `Result` namespace-like factory object that you will use.
- */
-export const Result = new TestResultFactory();
 
 /**
  * Type alias for an Ok result.

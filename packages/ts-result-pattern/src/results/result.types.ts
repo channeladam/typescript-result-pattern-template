@@ -56,9 +56,9 @@ export type Result<TOkValue, TErrorDetails extends AbstractErrorResultDetails> =
  */
 export type ResultLike<TOkValue, TErrorDetails extends AbstractErrorResultDetails> =
   (
-    | { readonly isOk: true; readonly isError: false; readonly value: TOkValue; readonly errorDetails?: undefined; }
-    | { readonly isOk: false; readonly isError: true; readonly value?: undefined; readonly errorDetails: TErrorDetails; }
-  ) & ResultOperations<TOkValue, TErrorDetails>;
+    | ({ readonly isOk: true; readonly isError: false; readonly value: TOkValue; readonly errorDetails?: undefined; } & OkResultOperations<TOkValue, TErrorDetails>)
+    | ({ readonly isOk: false; readonly isError: true; readonly value?: undefined; readonly errorDetails: TErrorDetails; } & ErrorResultOperations<TOkValue, TErrorDetails>)
+  );
 
 /**
  * The primary discriminants of a Result.
@@ -874,3 +874,288 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
       | ResultLike<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>
       | ResultLikePromise<TOkValue | TNextOkValue, TErrorDetails | TNextErrorDetails | TErrorResultFactoryErrorDetails>;
 }
+
+/**
+ * Operation keys for tap-style fluent functions.
+ */
+export type ResultTapOperationNames =
+  | 'tapNoCatch'
+  | 'tapCatchDefault'
+  | 'tapCatch'
+  | 'tapErrorNoCatch'
+  | 'tapErrorCatchDefault'
+  | 'tapErrorCatch';
+
+/**
+ * Receiver-aware tap operation signatures for ok results.
+ */
+export interface OkResultTapOperations<TOkValue, TErrorDetails extends AbstractErrorResultDetails> {
+  /**
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapNoCatch(onOk: (value: TOkValue) => unknown): this | ResultLike<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance, or a TechnicalErrorResult when onOk throws.
+   */
+  tapCatchDefault(
+    logProperties: LogPropertiesObject,
+    onOk: (value: TOkValue) => Promise<unknown>
+  ): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+
+  /**
+   * @returns the original result instance, or a TechnicalErrorResult when onOk throws.
+   */
+  tapCatchDefault(
+    logProperties: LogPropertiesObject,
+    onOk: (value: TOkValue) => unknown
+  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+
+  /**
+   * @returns the original result instance, or a TechnicalErrorResult when onOk throws.
+   */
+  tapCatchDefault(
+    logProperties: LogPropertiesObject,
+    onOk: (value: TOkValue) => MaybePromise<unknown>
+  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+
+  /**
+   * @returns the original result instance, or a custom error result when onOk throws.
+   */
+  tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onOk: (value: TOkValue) => Promise<unknown>,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+
+  /**
+   * @returns the original result instance, or a custom error result when onOk throws.
+   */
+  tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onOk: (value: TOkValue) => unknown,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails>;
+
+  /**
+   * @returns the original result instance, or a custom error result when onOk throws.
+   */
+  tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onOk: (value: TOkValue) => MaybePromise<unknown>,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining.
+   */
+  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining.
+   */
+  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => unknown): this | ResultLike<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining.
+   */
+  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on ok receivers).
+   */
+  tapErrorCatchDefault(
+    logProperties: LogPropertiesObject,
+    onError: (errorDetails: TErrorDetails) => Promise<unknown>
+  ): ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on ok receivers).
+   */
+  tapErrorCatchDefault(
+    logProperties: LogPropertiesObject,
+    onError: (errorDetails: TErrorDetails) => unknown
+  ): this | ResultLike<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on ok receivers).
+   */
+  tapErrorCatchDefault(
+    logProperties: LogPropertiesObject,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on ok receivers).
+   */
+  tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => Promise<unknown>,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on ok receivers).
+   */
+  tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => unknown,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): this | ResultLike<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on ok receivers).
+   */
+  tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
+}
+
+/**
+ * Receiver-aware tap operation signatures for error results.
+ */
+export interface ErrorResultTapOperations<TOkValue, TErrorDetails extends AbstractErrorResultDetails> {
+  /**
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapNoCatch(onOk: (value: TOkValue) => unknown): this | ResultLike<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance (for fluent chaining).
+   */
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on error receivers).
+   */
+  tapCatchDefault(
+    logProperties: LogPropertiesObject,
+    onOk: (value: TOkValue) => Promise<unknown>
+  ): ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on error receivers).
+   */
+  tapCatchDefault(
+    logProperties: LogPropertiesObject,
+    onOk: (value: TOkValue) => unknown
+  ): this | ResultLike<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on error receivers).
+   */
+  tapCatchDefault(
+    logProperties: LogPropertiesObject,
+    onOk: (value: TOkValue) => MaybePromise<unknown>
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on error receivers).
+   */
+  tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onOk: (value: TOkValue) => Promise<unknown>,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on error receivers).
+   */
+  tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onOk: (value: TOkValue) => unknown,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): this | ResultLike<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining (no-op on error receivers).
+   */
+  tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onOk: (value: TOkValue) => MaybePromise<unknown>,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining.
+   */
+  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining.
+   */
+  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => unknown): this | ResultLike<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance for fluent chaining.
+   */
+  tapErrorNoCatch(onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
+
+  /**
+   * @returns the original result instance, or a TechnicalErrorResult when onError throws.
+   */
+  tapErrorCatchDefault(
+    logProperties: LogPropertiesObject,
+    onError: (errorDetails: TErrorDetails) => Promise<unknown>
+  ): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+
+  /**
+   * @returns the original result instance, or a TechnicalErrorResult when onError throws.
+   */
+  tapErrorCatchDefault(
+    logProperties: LogPropertiesObject,
+    onError: (errorDetails: TErrorDetails) => unknown
+  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+
+  /**
+   * @returns the original result instance, or a TechnicalErrorResult when onError throws.
+   */
+  tapErrorCatchDefault(
+    logProperties: LogPropertiesObject,
+    onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>
+  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+
+  /**
+   * @returns the original result instance, or a custom error result when onError throws.
+   */
+  tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => Promise<unknown>,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+
+  /**
+   * @returns the original result instance, or a custom error result when onError throws.
+   */
+  tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => unknown,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails>;
+
+  /**
+   * @returns the original result instance, or a custom error result when onError throws.
+   */
+  tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
+    onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>,
+    errorResultFactory: ErrorResultFactory<TNextErrorDetails>
+  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+}
+
+/**
+ * All operations available on an ok result receiver.
+ */
+export type OkResultOperations<TOkValue, TErrorDetails extends AbstractErrorResultDetails> =
+  Omit<ResultOperations<TOkValue, TErrorDetails>, ResultTapOperationNames> & OkResultTapOperations<TOkValue, TErrorDetails>;
+
+/**
+ * All operations available on an error result receiver.
+ */
+export type ErrorResultOperations<TOkValue, TErrorDetails extends AbstractErrorResultDetails> =
+  Omit<ResultOperations<TOkValue, TErrorDetails>, ResultTapOperationNames> & ErrorResultTapOperations<TOkValue, TErrorDetails>;

@@ -2,7 +2,7 @@ import { AbstractErrorResult, type AbstractErrorResultDetails, ERROR_RESULT_DETA
 import type { TestMatchErrorResultDetailsHandlers } from './test-error-handler-dispatcher.types';
 
 import { dispatchErrorDetailsToErrorHandler } from './test-error-handler-dispatcher';
-import { Result } from './test-result.types';
+import { Result } from './test-result';
 import { withErrorResultDetailsTypeNarrowing } from './test-error-result-details.mixins';
 
 /**
