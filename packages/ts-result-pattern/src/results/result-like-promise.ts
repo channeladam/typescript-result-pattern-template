@@ -355,13 +355,13 @@ export class ResultLikePromise<
    * @param onOk The callback to call if the result is an ok result.
    * @returns the original result instance (for fluent chaining).
    */
-  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => unknown): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => unknown): ResultLikePromise<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails> {
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): ResultLikePromise<TOkValue, TErrorDetails> {
     return ResultLikePromise.fromPromise(this._inner.then((res) => Promise.resolve(res.tapNoCatch(onOk))));
   }
 

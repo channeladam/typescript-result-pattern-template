@@ -465,16 +465,17 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * @param onOk The callback to call if the result is an ok result.
    * @returns the original result instance (for fluent chaining).
    */
-  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => unknown): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => unknown): this | ResultLike<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
 
   /**
    * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
    * If this is an error result, this is a no-op.
    * If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
+   * NOTE: catch-enabled tap overloads include the catch error details because the callback can produce a new error result.
    *
    * @param logProperties The log properties to use for logging if the onOk callback throws an error.
    * @param onOk The callback to call if the result is an ok result.
@@ -499,6 +500,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * Runs a side-effect on the ok value if this is an ok result, without transforming the value.
    * If this is an error result, this is a no-op.
    * If an error is thrown in the given function, it is caught and a custom error result is returned.
+   * NOTE: catch-enabled tap overloads include `TNextErrorDetails` because the callback can produce a new error result.
    *
    * @param onOk The callback to call if the result is an ok result.
    * @param errorResultFactory The factory to create an error result if the onOk callback throws an error.
@@ -537,6 +539,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * Runs a side-effect on the error details if this is an error result, without transforming the error.
    * If this is an ok result, this is a no-op.
    * If an error is thrown in the given function, it is caught, logged at the Error level using the given log properties, and the configured default catch ErrorResult is returned.
+   * NOTE: catch-enabled tap overloads include the catch error details because the callback can produce a new error result.
    *
    * @param logProperties The log properties to use for logging if the onError callback throws an error.
    * @param onError The callback to call if the result is an error result.
@@ -561,6 +564,7 @@ export interface ResultOperations<TOkValue, TErrorDetails extends AbstractErrorR
    * Runs a side-effect on the error details if this is an error result, without transforming the error.
    * If this is an ok result, this is a no-op.
    * If an error is thrown in the given function, it is caught and a custom error result is returned.
+   * NOTE: catch-enabled tap overloads include `TNextErrorDetails` because the callback can produce a new error result.
    *
    * @param onError The callback to call if the result is an error result.
    * @param errorResultFactory The factory to create an error result if the onError callback throws an error.

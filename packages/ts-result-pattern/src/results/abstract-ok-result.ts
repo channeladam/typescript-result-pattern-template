@@ -521,13 +521,13 @@ export abstract class AbstractOkResult<
    * @param onOk The callback to call if the result is an ok result.
    * @returns the original result instance (for fluent chaining).
    */
-  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => unknown): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => unknown): this | ResultLike<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails> {
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails> {
     const out = onOk(this.value);
     if (ObjectUtils.isPromiseLike(out)) {
       // Ensure a native promise is returned and resolution happens in the microtask queue consistently.
@@ -657,22 +657,22 @@ export abstract class AbstractOkResult<
   tapErrorCatchDefault(
     logProperties: LogPropertiesObject,
     onError: (errorDetails: TErrorDetails) => Promise<unknown>
-  ): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  ): ResultLikePromise<TOkValue, TErrorDetails>;
 
   tapErrorCatchDefault(
     logProperties: LogPropertiesObject,
     onError: (errorDetails: TErrorDetails) => unknown
-  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  ): this | ResultLike<TOkValue, TErrorDetails>;
 
   tapErrorCatchDefault(
     logProperties: LogPropertiesObject,
     onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>
-  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
 
   tapErrorCatchDefault(
     _logProperties: LogPropertiesObject,
     _onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>
-  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails> {
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails> {
     // NOTE: In an OkResult, this is a no-op.
     if (ObjectUtils.isAsyncFunction(_onError)) {
       return ResultLikePromise.fromResult(this);
@@ -694,22 +694,22 @@ export abstract class AbstractOkResult<
   tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => Promise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): ResultLikePromise<TOkValue, TErrorDetails>;
 
   tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => unknown,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): this | ResultLike<TOkValue, TErrorDetails>;
 
   tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
     onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
 
   tapErrorCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
     _onError: (errorDetails: TErrorDetails) => MaybePromise<unknown>,
     _errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails> {
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails> {
     // NOTE: In an OkResult, this is a no-op.
     if (ObjectUtils.isAsyncFunction(_onError)) {
       return ResultLikePromise.fromResult<TOkValue, TErrorDetails>(this);
@@ -741,9 +741,9 @@ export abstract class AbstractOkResult<
     const out = onOk(this.value);
     if (ObjectUtils.isPromiseLike(out)) {
       // Ensure a native promise is returned and resolution happens in the microtask queue consistently.
-      return ResultLikePromise.fromPromise<Awaited<TNextOkValue>, TErrorDetails>(Promise.resolve(out).then((next) => createOkResult(next)));
+      return ResultLikePromise.fromPromise<Awaited<TNextOkValue>, TErrorDetails>(Promise.resolve(out).then((next) => createOkResult<Awaited<TNextOkValue>, TErrorDetails>(next)));
     }
-    return createOkResult(out);
+    return createOkResult<TNextOkValue, TErrorDetails>(out);
   }
 
   /**

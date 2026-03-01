@@ -519,16 +519,16 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
    * @param onOk The callback to call if the result is an ok result.
    * @returns the original result instance (for fluent chaining).
    */
-  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => Promise<unknown>): ResultLikePromise<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => unknown): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>;  
+  tapNoCatch(onOk: (value: TOkValue) => unknown): this | ResultLike<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
 
-  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails> {
+  tapNoCatch(onOk: (value: TOkValue) => MaybePromise<unknown>): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails> {
     // NOTE: For error results, tap methods are no-ops.
     if (ObjectUtils.isAsyncFunction(onOk)) {
-      return ResultLikePromise.fromResult(this as unknown as ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>);
+      return ResultLikePromise.fromResult(this as unknown as ResultLike<TOkValue, TErrorDetails>);
     }
     void onOk;
     return this;
@@ -546,22 +546,22 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   tapCatchDefault(
     logProperties: LogPropertiesObject,
     onOk: (value: TOkValue) => Promise<unknown>
-  ): ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  ): ResultLikePromise<TOkValue, TErrorDetails>;
 
   tapCatchDefault(
     logProperties: LogPropertiesObject,
     onOk: (value: TOkValue) => unknown
-  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  ): this | ResultLike<TOkValue, TErrorDetails>;
 
   tapCatchDefault(
     logProperties: LogPropertiesObject,
     onOk: (value: TOkValue) => MaybePromise<unknown>
-  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails>;
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
 
   tapCatchDefault(
     _logProperties: LogPropertiesObject,
     _onOk: (value: TOkValue) => MaybePromise<unknown>
-  ): this | ResultLike<TOkValue, TErrorDetails | AbstractErrorResultDetails> | ResultLikePromise<TOkValue, TErrorDetails | AbstractErrorResultDetails> {
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails> {
     // NOTE: For error results, tap methods are no-ops.
     void _logProperties;
     void _onOk;
@@ -580,22 +580,22 @@ export abstract class AbstractErrorResult<TErrorDetails extends AbstractErrorRes
   tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
     onOk: (value: TOkValue) => Promise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): ResultLikePromise<TOkValue, TErrorDetails>;
 
   tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
     onOk: (value: TOkValue) => unknown,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): this | ResultLike<TOkValue, TErrorDetails>;
 
   tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
     onOk: (value: TOkValue) => MaybePromise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails>;
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails>;
 
   tapCatch<TNextErrorDetails extends AbstractErrorResultDetails>(
     onOk: (value: TOkValue) => MaybePromise<unknown>,
     errorResultFactory: ErrorResultFactory<TNextErrorDetails>
-  ): this | ResultLike<TOkValue, TErrorDetails | TNextErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails | TNextErrorDetails> {
+  ): this | ResultLike<TOkValue, TErrorDetails> | ResultLikePromise<TOkValue, TErrorDetails> {
     // NOTE: For error results, tap methods are no-ops.
     if (ObjectUtils.isAsyncFunction(onOk)) {
       return ResultLikePromise.fromResult<TOkValue, TErrorDetails>(this as unknown as ResultLike<TOkValue, TErrorDetails>);
